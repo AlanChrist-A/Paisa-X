@@ -2,11 +2,11 @@
 
 A simulated payment orchestrator that routes each payment to the healthiest gateway, handles failures safely, and measures what smart routing saves.
 
-**Status:** Phases 0-9 are finished: routing experiment ([verdict](docs/decisions/0002-phase0-verdict.md)), Gateway Simulator ([notes](docs/decisions/0003-gateway-simulator.md)), safe payment core ([notes](docs/decisions/0004-safe-payment-core.md)), recovery ([notes](docs/decisions/0005-recovery-and-webhooks.md)), rule-based router ([notes](docs/decisions/0006-rule-based-router.md)), outbox + Kafka ([notes](docs/decisions/0007-outbox-and-kafka.md)), streaming features + data lake ([notes](docs/decisions/0008-streaming-features-and-lake.md)) and the learning router with shadow and canary rollout ([notes](docs/decisions/0009-learning-router.md)), and the Replay Lab with the final locked-scenario results ([report](docs/results/replay-report.md), [notes](docs/decisions/0010-replay-lab.md)), and hardening: one-command start, metrics, dashboards, trace-ID logs, load test, chaos drills and CI ([notes](docs/decisions/0011-hardening.md)). Rolling + breaker stays the default router.
+**Status:** Phases 0-9 are finished: routing experiment ([verdict](docs/decisions/0002-phase0-verdict.md)), Gateway Simulator ([notes](docs/decisions/0003-gateway-simulator.md)), safe payment core ([notes](docs/decisions/0004-safe-payment-core.md)), recovery ([notes](docs/decisions/0005-recovery-and-webhooks.md)), rule-based router ([notes](docs/decisions/0006-rule-based-router.md)), outbox + Kafka ([notes](docs/decisions/0007-outbox-and-kafka.md)), streaming features + data lake ([notes](docs/decisions/0008-streaming-features-and-lake.md)) and the learning router with shadow and canary rollout ([notes](docs/decisions/0009-learning-router.md)), and the Replay Lab with the final locked-scenario results ([report](docs/results/replay-report.md), [notes](docs/decisions/0010-replay-lab.md)), and hardening: one-command start, metrics, dashboards, trace-ID logs, load test, chaos drills and CI ([notes](docs/decisions/0011-hardening.md)). Rolling + breaker stays the default router. There is also a live [Control Room](docs/decisions/0012-control-room.md) for demos. The AWS run and the public demo page are in progress.
 
 ## Run it
 
-**You need:** [uv](https://docs.astral.sh/uv/), [Docker Desktop](https://www.docker.com/products/docker-desktop/) and PostgreSQL 16. About 2 GB of free RAM.
+**You need:** [uv](https://docs.astral.sh/uv/), [Docker Desktop](https://www.docker.com/products/docker-desktop/), [Node.js](https://nodejs.org/) and PostgreSQL 16. About 2 GB of free RAM.
 
 **Postgres.** Pick one of these:
 - **Windows, no install:** unzip `postgresql-16.13-1-windows-x64-binaries.zip` from EnterpriseDB so that `.local/pgsql/bin/pg_ctl.exe` exists. Paisa-X starts and stops it for you, on port 55432.
@@ -16,6 +16,8 @@ Then:
 
 ```
 uv sync                         # install Python packages
+npm --prefix demo ci            # once: packages for the Control Room page
+npm --prefix demo run build:control   # once, and after changing the page
 uv run paisa up                 # start Postgres, Kafka, Redis, Prometheus, Grafana, simulator, API and workers
 uv run paisa create-merchant    # prints a test API key
 uv run paisa status             # what is running
@@ -23,9 +25,12 @@ uv run paisa down               # stop everything and free RAM
 ```
 
 **Open these:**
+- **Control Room: http://127.0.0.1:8088** (make payments, break gateways, check the money; [demo script](docs/DEMO_SCRIPT.md))
 - API docs: http://127.0.0.1:8000/docs
 - Grafana dashboard: http://127.0.0.1:3000
 - Prometheus: http://127.0.0.1:9090
+
+If another program already uses port 8000 or 8088, Paisa-X adds 100 to it and prints the address.
 
 Logs are JSON lines in `.local/logs/`. Each API answer carries an `X-Trace-Id` header, and every log line of that request has the same `trace_id`.
 

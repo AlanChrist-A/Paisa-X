@@ -8,14 +8,19 @@ CAREFUL: Kafka offsets are committed only AFTER Redis is updated. A crash in bet
 """
 
 import json  # Reads event bytes.
+import logging  # Warning level for logs.
+import time  # Pauses before trying again.
 from collections import Counter  # Counts outcomes.
 
-from confluent_kafka import OFFSET_BEGINNING, TopicPartition  # Lets a rebuild start from the oldest event.
+from confluent_kafka import OFFSET_BEGINNING, KafkaException, TopicPartition  # Lets a rebuild start from the oldest event.
+from redis import RedisError  # Redis is down or restarting.
 
+from paisa import observability as obs  # Logs and metrics.
 from paisa.adapters import kafka, redis_store  # Kafka and Redis helpers.
 from paisa.core.events import LIFECYCLE, problems  # Topic and schema check.
 from paisa.core.features import LATENESS, signal  # Event -> health signal.
 
+METRICS_PORT = 8003  # CHANGE ME: where the Control Room and Prometheus can see that this worker is alive.
 RESULT = {0: "duplicate", 1: "counted", 2: "late"}  # Names for the Redis script's answers.
 
 
@@ -53,7 +58,13 @@ def run(group="feature-worker", rebuild=False, idle_polls=None, r=None):  # Runs
 
 
 def main():  # `paisa features`.
-    run()
+    obs.setup("features", METRICS_PORT)  # JSON logs, and a port that shows we are alive.
+    while True:
+        try:
+            run()
+        except (KafkaException, RedisError) as error:  # Kafka or Redis went away. Payments do not need this worker.
+            obs.log("features.unavailable", logging.WARNING, error=str(error))  # Visible in logs.
+            time.sleep(2)  # Then connect again. Repeated events are ignored, so nothing is counted twice.
 
 
 def rebuild_main():  # `paisa features-rebuild`.

@@ -121,6 +121,21 @@ def create_app(seed=None, clock=None, use_latency=True):  # Builds the app. Test
         sim.faults.append(Fault(body.kind, body.gateway, start, start + body.duration_ms, body.value, body.method, body.bank))  # Activate it.
         return {"active_from_ms": start, "active_until_ms": start + body.duration_ms}  # Confirm the window.
 
+    @app.get("/sim/admin/faults")
+    async def list_faults():  # Which faults are active, for the Control Room.
+        at = now()  # `now_ms` also tells callers how long this simulated world has existed.
+        return {"now_ms": at, "active": [{"kind": f.kind, "gateway": f.gateway, "value": f.value, "seconds_left": (f.end_ms - at + 999) // 1000} for f in sim.faults if f.start_ms <= at < f.end_ms]}
+
+    @app.delete("/sim/admin/faults")
+    async def clear_faults():  # Repair every gateway.
+        sim.faults.clear()  # Money already moved stays moved.
+        return {"active": []}
+
+    @app.post("/sim/admin/customer/{gateway}/{attempt_id}")
+    async def customer(gateway: str, attempt_id: str, action: Literal["hold", "approve", "decline", "charge_anyway"]):  # A person plays the customer, or a broken gateway.
+        known(gateway)  # Validate the gateway.
+        return sim.customer(gateway, attempt_id, action, now())  # Return the state.
+
     @app.get("/sim/admin/truth")
     async def truth():  # The true money ledger, for the audit only.
         sim.advance(now())  # Bring the world up to date.

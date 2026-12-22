@@ -171,12 +171,28 @@ class GatewaySim:  # All 5 simulated gateways plus the hidden truth about money.
             self._process(a, at)  # Handle it normally.
 
     def _finish(self, a, at):  # The customer step ends.
-        if a.state != "AWAITING_CUSTOMER":  # It may have been voided meanwhile.
+        if a.state != "AWAITING_CUSTOMER" or not a.outcome:  # Voided meanwhile, or a person is now playing the customer.
             return  # Nothing to do.
         a.state = a.outcome  # Apply the planned result.
         if a.state == "SUCCEEDED":  # Only success moves money.
             self._record(a, "CHARGE", a.payment["amount_paise"], at)  # Write to the truth ledger.
         self._emit(a, a.state, at)  # Report the final result.
+
+    def customer(self, gateway, attempt_id, action, now):  # Lets a person play the customer ("hold", "approve", "decline") or a broken gateway ("charge_anyway").
+        self.advance(now)  # Bring the world up to date.
+        a = self.attempts.get((gateway, attempt_id))  # Look it up.
+        if action == "charge_anyway" and a and a.payment and a.state in ("VOIDED", "DECLINED", "FAILED"):  # The worst bug: it takes money after saying it would not.
+            a.state = "SUCCEEDED"  # The gateway changes its story.
+            self._record(a, "CHARGE", a.payment["amount_paise"], now)  # Money really moves.
+            self._emit(a, "SUCCEEDED", now)  # The webhook is how Paisa-X finds out.
+        elif a is None or a.state != "AWAITING_CUSTOMER" or action == "charge_anyway":  # Not waiting for a customer.
+            return {"attempt_id": attempt_id, "result": a.state if a else "NOT_FOUND"}  # Nothing to do.
+        elif action == "hold":  # Cancel the planned answer, so only the person decides.
+            a.outcome = None  # The planned _finish event now does nothing.
+        else:
+            a.outcome = "SUCCEEDED" if action == "approve" else "DECLINED"  # The person's choice.
+            self._finish(a, now)  # Apply it right away. Approval moves the money.
+        return {"attempt_id": attempt_id, "result": a.state}  # Report the state.
 
     def _record(self, a, kind, amount_paise, at):  # Adds one row to the true money ledger.
         cfg = self.catalog["gateways"][a.gateway]  # Gateway fee settings.

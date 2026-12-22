@@ -9,6 +9,8 @@ import json  # Reads stored events.
 from datetime import UTC, datetime  # Fixed event times.
 
 import pytest  # Test runner.
+from confluent_kafka import KafkaException  # What Kafka raises when it stops.
+from redis import RedisError  # What Redis raises when it stops.
 
 from experiments.phase3.soak import World  # Simulated world with a virtual clock.
 from paisa.adapters import redis_store  # Redis helpers.
@@ -17,6 +19,7 @@ from paisa.core.features import signal  # Event -> health signal.
 from paisa.core.routing.policies import RollingPolicy  # Uses success rates.
 from paisa.core.routing.router import Router  # Routing engine.
 from paisa.pipeline.lake import build  # Silver and gold.
+from paisa.workers import features  # The Feature Worker.
 from paisa.workers.parquet_sink import write  # Bronze writer.
 
 T = datetime(2026, 1, 1, 0, 0, 30, tzinfo=UTC)  # Fixed time, 30 s into a minute.
@@ -32,6 +35,19 @@ def test_only_gateway_answers_are_health_signals():
     assert signal(attempt("INITIATED", "DECLINED")) is None  # Customer refusal: not the gateway's fault.
     assert signal(attempt("AWAITING_CUSTOMER", "SUCCEEDED")) is None  # Customer outcome, not a gateway answer.
     assert signal(attempt("INITIATED", "SUCCEEDED", version=1)) is None  # Old events lack the method.
+
+
+def test_feature_worker_survives_kafka_and_redis_stopping(monkeypatch):  # It once died for good when Kafka stopped.
+    tries = iter([KafkaException("Kafka stopped"), RedisError("Redis stopped"), KeyboardInterrupt()])  # Two outages, then we end the test.
+
+    def run():
+        raise next(tries)
+
+    monkeypatch.setattr(features, "run", run)
+    monkeypatch.setattr(features.time, "sleep", lambda _: None)
+    monkeypatch.setattr(features.obs, "setup", lambda *_: None)
+    with pytest.raises(KeyboardInterrupt):  # Reached only if both outages were survived.
+        features.main()
 
 
 def test_router_uses_shared_health_only_with_enough_evidence():
