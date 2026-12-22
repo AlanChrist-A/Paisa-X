@@ -25,5 +25,7 @@ def test_trace_id_is_returned_and_metrics_are_served(database_url):  # The calle
     with TestClient(create_app(database_url, webhook_secret="x")) as client:
         assert client.get("/healthz", headers={"X-Trace-Id": "t-1"}).headers["X-Trace-Id"] == "t-1"  # Reused.
         assert len(client.get("/healthz").headers["X-Trace-Id"]) == 32  # Made up when missing.
+        assert client.get("/healthz", headers={"X-Trace-Id": "x" * 65}).headers["X-Trace-Id"] != "x" * 65  # Too long: replaced.
+        assert client.post("/v1/webhooks/razorpay_sim", content=b"x" * (64 * 1024 + 1)).status_code == 413  # Huge body: refused.
         page = client.get("/metrics").text
     assert 'paisa_http_requests_total{route="/healthz",status="200"}' in page and "paisa_breakers_open" in page

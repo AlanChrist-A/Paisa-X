@@ -47,6 +47,9 @@
 
 ## Known limits
 
-- Grafana's admin account keeps the default first-login password. It is reachable only from this laptop, and viewers need no login.
+- Grafana's login form is turned off, so the default admin password cannot be used. Viewers need no login, and dashboards come from files.
+- A security and lean review (2026-12-22) found no remotely reachable hole: every port binds to 127.0.0.1, the API checks keys by hash, all SQL uses parameters and webhooks use timed HMAC signatures. It added: caller trace IDs must be at most 64 safe characters, webhook bodies over 64 KB are refused, and router learning bugs are logged instead of hidden.
+- `pillow` (pulled in by matplotlib for experiment charts) has a known flaw with no fixed version yet. Paisa-X never opens images from outside, so it is not reachable. Update it when a fix ships.
+- Docker images and GitHub Actions are pinned by version tag, not by digest. A digest pin is stronger against a hijacked tag.
 - The load ceiling (about 30 payments per second) comes from one API process. Running several API processes would need the shared Redis health (Phase 6) for routing.
-- The CI workflow has not run on GitHub yet; it runs on the first push.
+- Some recovery tests use real timers, so they can fail on a heavily loaded laptop and pass when run again.

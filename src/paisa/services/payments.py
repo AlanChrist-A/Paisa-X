@@ -23,7 +23,7 @@ from paisa.core.failure_policy import can_failover, classify, health_signal  # I
 from paisa.core.routing.policies import POLICIES  # Available routing policies.
 from paisa.core.routing.router import Router  # Routing engine.
 from paisa.services import outbox  # Saves events in the same transaction.
-from paisa.services.settlement import apply_result, remaining_gateways, save_response, set_payment, utc_now, view  # Result handling.
+from paisa.services.settlement import apply_result, remaining_gateways, save_response, set_payment, utc_now  # Result handling.
 
 PAYMENT_DEADLINE = timedelta(minutes=15)  # CHANGE ME: how long a payment may keep trying.
 KEY_LIFETIME = timedelta(hours=24)  # CHANGE ME: how long an idempotency key must be remembered.

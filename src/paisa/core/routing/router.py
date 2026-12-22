@@ -9,6 +9,7 @@ NOTE: breakers always use this process's own results, because they must react wi
       by services/health_snapshot.py. Routing never waits for Redis.
 """
 
+import logging  # Reports learning bugs without stopping payments.
 import threading  # Protects shared state, because API requests run in several threads.
 from collections import defaultdict, deque  # Holds recent results per gateway and method.
 from dataclasses import dataclass  # Creates a small result object.
@@ -142,5 +143,5 @@ class Router:  # Combines health checks, a policy and fallback.
         with self.lock:  # Same lock as decide(), so beliefs never change mid-decision.
             try:  # CAREFUL: a learning bug must never break payments.
                 learn(payment_id, gateway, method, bank, ok, now, latency_ms)
-            except Exception:  # Ignore it; routing still works with the old beliefs.
-                pass
+            except Exception:  # Routing still works with the old beliefs, but the bug must be visible.
+                logging.getLogger("paisa").exception("router.learn_failed")

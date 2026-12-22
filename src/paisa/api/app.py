@@ -10,6 +10,7 @@ CAREFUL: routes use plain `def`. FastAPI runs them in worker threads, which suit
 """
 
 import os  # Reads settings from environment variables.
+import re  # Checks the shape of caller-supplied trace IDs.
 import time  # Provides the current time for webhook checks.
 import uuid  # Validates payment IDs in URLs.
 from contextlib import asynccontextmanager  # Runs setup and cleanup around the app's life.
@@ -28,10 +29,12 @@ from paisa import observability as obs  # Logs with trace IDs, and metrics.
 from paisa.adapters import postgres, redis_store  # Local database and Redis helpers.
 from paisa.core.money import MAX_PAISE  # Largest allowed payment.
 from paisa.services import health_snapshot, payments, webhooks  # Health sharing, payment flow and webhook intake.
-from paisa.services.settlement import utc_now  # Real clock.
+from paisa.services.settlement import utc_now, view  # Real clock, and the public payment view.
 
 GATEWAY_TIMEOUT_SECONDS = 3  # CHANGE ME: longer tolerates slow gateways, but makes customers wait.
 POOL_SIZE = 10  # CHANGE ME: maximum database connections used by this API process.
+MAX_WEBHOOK_BYTES = 64 * 1024  # CHANGE ME: larger webhook bodies are refused before any signature work.
+TRACE_ID = re.compile(r"[A-Za-z0-9-]{1,64}")  # CAREFUL: a caller's trace ID lands in logs and headers, so only safe short IDs are kept.
 
 
 class PaymentIn(BaseModel):  # The shape of a valid payment request.
@@ -64,7 +67,8 @@ def create_app(database_url=None, gateway_http=None, webhook_secret=None):  # Bu
 
     @app.middleware("http")
     async def observe(request: Request, call_next):  # Gives every request a trace ID, a log line and metrics.
-        tid = request.headers.get("X-Trace-Id") or uuid.uuid4().hex  # Reuse the caller's ID, or make one.
+        tid = request.headers.get("X-Trace-Id", "")  # The caller's ID, if any.
+        tid = tid if TRACE_ID.fullmatch(tid) else uuid.uuid4().hex  # Reuse a safe ID, or make one.
         token, started = obs.trace_id.set(tid), time.perf_counter()  # Logs in this request now carry the ID.
         try:
             response = await call_next(request)  # Run the route.
@@ -105,7 +109,11 @@ def create_app(database_url=None, gateway_http=None, webhook_secret=None):  # Bu
 
     @app.post("/v1/webhooks/{gateway}")
     async def receive_webhook(gateway: str, request: Request):  # Receives a signed result from a gateway.
-        raw = await request.body()  # CAREFUL: the signature covers these exact bytes.
+        raw = b""  # CAREFUL: the signature covers these exact bytes.
+        async for chunk in request.stream():  # Read in pieces, so a huge body is stopped early.
+            raw += chunk
+            if len(raw) > MAX_WEBHOOK_BYTES:  # Too big to be a real webhook.
+                return JSONResponse({"accepted": False}, 413)  # Refuse it.
         code = await run_in_threadpool(webhooks.receive, pool, gateway, raw, request.headers.get("X-Sim-Timestamp", ""), request.headers.get("X-Sim-Signature", ""), secret, time.time())  # Verify and store.
         return JSONResponse({"accepted": code == 200}, code)  # Reply quickly.
 
@@ -115,6 +123,6 @@ def create_app(database_url=None, gateway_http=None, webhook_secret=None):  # Bu
             # CAREFUL: filtering by merchant stops one merchant from reading another's payment.
             if not conn.execute("SELECT 1 FROM payments WHERE id = %s AND merchant_id = %s", (payment_id, merchant_id)).fetchone():
                 raise HTTPException(404, "Payment not found")  # The same answer whether it is missing or private.
-            return payments.view(conn, payment_id)  # Return the public view.
+            return view(conn, payment_id)  # Return the public view.
 
     return app  # Hand back the finished app.

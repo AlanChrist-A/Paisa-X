@@ -58,6 +58,7 @@ services:
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"  # View dashboards without logging in (local only).
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer  # Anonymous users can look, not change.
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"  # CAREFUL: closes the default admin/admin login. Dashboards come from files, so nobody needs it.
       GF_ANALYTICS_REPORTING_ENABLED: "false"  # No usage data sent out.
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/paisa.json  # Opens straight on our dashboard.
     volumes:
