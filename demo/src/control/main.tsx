@@ -4,14 +4,17 @@
 import { StrictMode, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { call, type Live, type Options } from "./api";
+import "@fontsource-variable/anek-latin/wdth.css"; // The typeface, stored with the page. It works offline.
+import { GuidePage } from "./guide";
+import { Choices, Icon } from "./parts";
 import { BreakPage, ExperimentsPage, LivePage, MoneyPage, PayPage, PaymentsPage, StoryPage } from "./screens";
 import "./style.css";
 
-const PAGES = { live: "Live", pay: "Make a payment", payments: "Payments", break: "Break things", money: "Money check", experiments: "Experiments" };
+const PAGES = { guide: "Guide", live: "Live", pay: "Make a payment", payments: "Payments", break: "Break things", money: "Money check", experiments: "Experiments" };
 const SPEEDS = [0, 1, 3, 5, 10]; // Payments per second.
 
 function App() {
-  const [hash, setHash] = useState(location.hash.slice(1) || "live");
+  const [hash, setHash] = useState(location.hash.slice(1) || "guide");
   const [live, setLive] = useState<Live | null>(null);
   const [options, setOptions] = useState<Options | null>(null);
   const [error, setError] = useState(""); // The last button that failed.
@@ -27,7 +30,7 @@ function App() {
   useEffect(() => { // Runs once: load the form choices, follow the address, and keep refreshing.
     const load = () => call<Options>("options").then(setOptions).catch(() => setTimeout(load, 2000));
     load();
-    const follow = () => { setHash(location.hash.slice(1) || "live"); window.scrollTo(0, 0); };
+    const follow = () => { setHash(location.hash.slice(1) || "guide"); window.scrollTo(0, 0); };
     addEventListener("hashchange", follow);
     let timer = 0;
     const loop = async () => { await refresh(); timer = window.setTimeout(loop, 1000); }; // Waits for each answer, so slow answers never pile up.
@@ -47,16 +50,13 @@ function App() {
 
   return (
     <div className="shell">
-      <nav aria-label="Pages">
-        <p className="brand">Paisa-X</p>
-        {Object.entries(PAGES).map(([key, name]) => <a key={key} href={`#${key}`} aria-current={page === key ? "page" : undefined}>{name}</a>)}
-      </nav>
-      <main>
-        <div className="bar">
-          <fieldset className="speeds">
-            <legend>Live traffic, payments per second</legend>
-            {SPEEDS.map((s) => <button key={s} aria-pressed={live.rate === s} onClick={() => run("traffic", "POST", { per_second: s })}>{s || "Off"}</button>)}
-          </fieldset>
+      <div className="rail">
+        <p className="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16h7c7 0 6-9 13-9h6M10 16c7 0 6 9 13 9h6" /></svg>Paisa-X</p>
+        <nav aria-label="Pages">
+          {Object.entries(PAGES).map(([key, name]) => <a key={key} href={`#${key}`} aria-current={page === key ? "page" : undefined}><Icon name={key} />{name}</a>)}
+        </nav>
+        <div className="controls">
+          <Choices label="Payments per second" items={SPEEDS.map((s) => [s, s ? String(s) : "Off"])} value={live.rate} onPick={(s) => run("traffic", "POST", { per_second: s })} />
           <div className="faults" aria-live="polite">
             {live.faults.length ? <>
               <ul>{[...new Set(live.faults.map((f) => f.kind))].map((kind) => { // One line per kind of failure.
@@ -64,17 +64,20 @@ function App() {
                 return <li key={kind}><b>{names.length === Object.keys(live.gateways).length ? "All gateways" : names.join(", ")}</b>: {options.faults[kind]?.name.toLowerCase() ?? kind}, {Math.max(...hit.map((f) => f.seconds_left))}s left</li>;
               })}</ul>
               <button onClick={() => run("faults", "DELETE")}>Repair all</button>
-            </> : <span>All gateways are working normally</span>}
+            </> : <p>Nothing is broken</p>}
           </div>
         </div>
+      </div>
+      <main>
         {offline && <p className="alert" role="alert">Lost contact with the server. The numbers below are old. Trying again.</p>}
         {error && <p className="alert" role="alert">{error} <button onClick={() => setError("")}>Dismiss</button></p>}
-        {page === "pay" ? <PayPage {...shared} />
+        {page === "pay" ? <PayPage key={id} test={id} {...shared} />
           : page === "payments" ? (id ? <StoryPage key={id} id={id} run={run} /> : <PaymentsPage />)
           : page === "break" ? <BreakPage {...shared} />
           : page === "money" ? <MoneyPage />
           : page === "experiments" ? <ExperimentsPage />
-          : <LivePage {...shared} />}
+          : page === "live" ? <LivePage {...shared} />
+          : <GuidePage {...shared} />}
       </main>
     </div>
   );
