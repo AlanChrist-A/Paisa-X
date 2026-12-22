@@ -11,3 +11,9 @@ __pycache__/
 data/
 # k6 raw summaries (the report in docs/results is kept).
 load/out/
+
+# Terraform: state holds account details, tfvars holds your email.
+infra/aws/.terraform/
+infra/aws/*.tfstate*
+infra/aws/*.tfvars
+infra/aws/*.tfplan

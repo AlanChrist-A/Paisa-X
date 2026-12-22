@@ -1,0 +1,14 @@
+# WHAT: files that must never enter the image. CAREFUL: .local holds passwords, and Terraform state holds account details.
+.git
+.local
+.venv
+.env
+data
+load/out
+**/__pycache__
+.pytest_cache
+.hypothesis
+.ruff_cache
+infra/aws/.terraform
+infra/aws/*.tfstate*
+infra/aws/*.tfvars

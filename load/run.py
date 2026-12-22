@@ -8,6 +8,7 @@ USES: Docker image grafana/k6, load/payments.js, and a new test merchant.
 import json  # Reads the k6 summary.
 import re  # Finds the step rates in payments.js.
 import subprocess  # Runs k6 in Docker.
+import sys  # Tells Linux from Windows.
 import time  # Report date.
 from pathlib import Path  # File paths.
 
@@ -23,7 +24,10 @@ ERRORS = 0.01  # CHANGE ME: ...or more than 1% of requests fail or are dropped.
 def main():
     _, api_key = postgres.create_merchant()  # A fresh key for this run.
     (HERE / "out").mkdir(exist_ok=True)  # k6 writes its summary here.
-    subprocess.run(["docker", "run", "--rm", "-v", f"{HERE}:/load", "-e", "BASE_URL=http://host.docker.internal:8000", "-e", f"API_KEY={api_key}",
+    (HERE / "out").chmod(0o777)  # On Linux, k6 runs as another user and must be able to write.
+    # Docker Desktop reaches the API by a special name. On Linux, k6 shares the machine's own network instead.
+    network, host = (["--network", "host"], "127.0.0.1") if sys.platform == "linux" else ([], "host.docker.internal")
+    subprocess.run(["docker", "run", "--rm", *network, "-v", f"{HERE}:/load", "-e", f"BASE_URL=http://{host}:8000", "-e", f"API_KEY={api_key}",
                     K6_IMAGE, "run", "--quiet", "--summary-export=/load/out/summary.json", "/load/payments.js"], check=True)
     metrics = json.loads((HERE / "out" / "summary.json").read_text())["metrics"]
     rates = [int(r) for r in re.search(r"RATES = \[([^\]]+)\]", (HERE / "payments.js").read_text()).group(1).split(",")]
@@ -42,7 +46,7 @@ def main():
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text("\n".join([
         "# Load test report", "",
-        f"Generated {time.strftime('%Y-%m-%d %H:%M')} by `uv run python load/run.py` on this laptop, with the full stack running (`uv run paisa up`).",
+        f"Generated {time.strftime('%Y-%m-%d %H:%M')} by `uv run python load/run.py` on {sys.platform}, with the full stack running (`uv run paisa up`).",
         f"k6 sends new payments at a fixed rate for 30 seconds per step. A step is degraded when p95 latency is over {SLOWER:g}x the first step's, or over {ERRORS:.0%} of payments fail or are dropped.", "",
         verdict, "",
         "| Target rate (per s) | Achieved (per s) | Median ms | p95 ms | p99 ms | Failed or dropped | Step |",

@@ -1,0 +1,31 @@
+# WHAT: builds the Paisa-X image and pushes it to the private AWS registry.
+# WHEN: only when a tag like cloud-1 is pushed.
+# WHY OIDC: GitHub proves who it is and AWS hands back keys that expire within the hour, so no AWS key is stored here.
+name: image
+
+on:
+  push:
+    tags: ["cloud-*"]
+
+permissions:
+  contents: read
+  id-token: write  # Lets this job ask GitHub for its identity token.
+
+env:
+  REGISTRY: 328967576363.dkr.ecr.ap-south-1.amazonaws.com  # An account ID is not a secret.
+
+jobs:
+  push:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:  # CAREFUL: actions are pinned to exact commits, because this job can log in to AWS.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739  # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::328967576363:role/paisa-x-github-push
+          aws-region: ap-south-1
+      - name: Build and push
+        run: |
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+          docker build -t "$REGISTRY/paisa-x:$GITHUB_REF_NAME" .
+          docker push "$REGISTRY/paisa-x:$GITHUB_REF_NAME"
