@@ -17,3 +17,7 @@ infra/aws/.terraform/
 infra/aws/*.tfstate*
 infra/aws/*.tfvars
 infra/aws/*.tfplan
+
+# Demo page: installed packages and build output.
+node_modules/
+demo/dist/

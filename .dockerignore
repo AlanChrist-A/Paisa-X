@@ -12,3 +12,5 @@ load/out
 infra/aws/.terraform
 infra/aws/*.tfstate*
 infra/aws/*.tfvars
+**/node_modules
+demo/dist
