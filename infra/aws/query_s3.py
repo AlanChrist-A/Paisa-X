@@ -12,5 +12,5 @@ data, region = sys.argv[1:]  # Where the files are.
 con = duckdb.connect()
 con.execute("INSTALL httpfs; LOAD httpfs; INSTALL aws; LOAD aws")  # DuckDB add-ons for S3 and AWS login.
 con.execute(f"CREATE SECRET (TYPE s3, PROVIDER credential_chain, REGION '{region}')")  # Uses the server's role, so no keys.
-print("events in bronze:", con.execute(f"SELECT count(*) FROM read_parquet('{data}/bronze/**/*.parquet')").fetchone()[0])
+print("events in bronze:", con.execute(f"SELECT count(*) FROM read_parquet('{data}/bronze/**/*.parquet')").fetchall()[0][0])  # fetchall: a half-read result would block the next query.
 print(con.sql(f"SELECT * FROM read_parquet('{data}/gold/gold_success.parquet')"))
