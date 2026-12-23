@@ -22,3 +22,5 @@ Then, from `infra/aws`:
 | 5. Watch it | `aws logs tail /paisa-x/run --follow --profile paisa` |
 | 6. Download the results | `aws s3 cp --recursive s3://<bucket> ../../data/aws --profile paisa` |
 | 7. Remove everything | `terraform destroy` |
+
+**To keep the budget alert** (it watches the whole account), run `terraform state rm aws_budgets_budget.monthly` before step 7. Before the next run, take it back with `terraform import aws_budgets_budget.monthly <account_id>:paisa-x-monthly`.

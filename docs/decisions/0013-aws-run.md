@@ -26,7 +26,7 @@ This is calculated from list prices. The AWS bill still showed $0.00 a day later
 | 20 GB disk | about $0.09 per GB per month | under $0.001 |
 | **Total** | | **about $0.03** |
 
-The stored image (232 MB) and results (20 MB) cost about $0.02 per month until they are deleted.
+The stored image (232 MB) and results (20 MB) would have cost about $0.02 per month. Everything except the budget alert was deleted with Terraform on 23 December 2026, after the results were copied off AWS.
 
 ## Choices
 
