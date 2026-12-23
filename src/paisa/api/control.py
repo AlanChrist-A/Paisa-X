@@ -146,6 +146,20 @@ def recent(conn, state, limit=50):  # The payments list.
                            FROM payments p WHERE %(state)s::text IS NULL OR p.state = %(state)s ORDER BY p.created_at DESC LIMIT %(limit)s""", {"state": state, "limit": limit}).fetchall()
 
 
+MOVE = """SELECT t.id, p.id::text AS payment, p.amount_paise, p.method, a.gateway, a.attempt_no, t.from_state, t.to_state
+          FROM attempt_transitions t JOIN payment_attempts a ON a.id = t.attempt_id JOIN payments p ON p.id = a.payment_id"""  # One step of one real payment.
+
+
+def moves(conn, after):  # Feeds the 3D hall: every step since `after`. Without it, only the payments that are waiting now.
+    if after is None:
+        last = conn.execute("SELECT coalesce(max(id), 0) AS id FROM attempt_transitions").fetchone()["id"]
+        rows = conn.execute(f"{MOVE} WHERE t.id <= %s AND a.state IN ('AWAITING_CUSTOMER', 'UNKNOWN') AND t.to_state = a.state ORDER BY t.id DESC LIMIT 150", (last,)).fetchall()
+        return {"last": last, "moves": rows[::-1]}  # Oldest first.
+    # CAREFUL: a row with a lower ID can appear later than a higher one. So look 100 rows back; the page skips the ones it knows.
+    rows = conn.execute(f"{MOVE} WHERE t.id > %s ORDER BY t.id DESC LIMIT 500", (after - 100,)).fetchall()
+    return {"last": max([after] + [r["id"] for r in rows]), "moves": rows[::-1]}
+
+
 def story(conn, sim, payment_id):  # Everything that happened to one payment, in time order.
     p = conn.execute("SELECT id::text, amount_paise, method, bank_code AS bank, network, state, created_at FROM payments WHERE id = %s", (payment_id,)).fetchone()
     if not p:
@@ -297,6 +311,11 @@ def create_app(database_url=None, api=None, sim=None):  # Builds the app. Tests 
             for a in first["attempts"]:
                 sim.post(f"/sim/admin/customer/{a['gateway']}/{a['id']}", params={"action": "hold"}).raise_for_status()
         return {"payment_id": first and first["id"], "answers": answers}
+
+    @app.get("/api/moves")
+    def get_moves(after: int | None = None):  # The page asks for this every second, to move the parcels.
+        with pool.connection() as conn:
+            return moves(conn, after)
 
     @app.get("/api/payments")
     def payments(state: str | None = None):  # The list.

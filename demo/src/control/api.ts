@@ -10,6 +10,7 @@ export type Live = {
   waiting: number; checking: number; refunding: number; events_waiting: number;
 };
 export type Payment = { id: string; amount_paise: number; method: string; bank: string; network?: string; state: string; created_at: string; gateways: string[] | null; refund: boolean };
+export type Move = { id: number; payment: string; amount_paise: number; method: string; gateway: string; attempt_no: number; from_state: string | null; to_state: string }; // One saved step, for the 3D hall.
 export type Attempt = {
   id: string; attempt_no: number; gateway: string; state: string; failure_class: string | null; really: string;
   options: string[] | null; scores: Record<string, number> | null; explored: boolean; fallback: boolean; policy_version: string; refund_at: string | null; refunded_at: string | null;

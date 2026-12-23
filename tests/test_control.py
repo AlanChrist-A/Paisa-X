@@ -111,6 +111,21 @@ def test_money_check_is_clean_and_catches_a_real_mismatch(room, db, monkeypatch)
     assert report["violations"]["failed_with_money"] == 1 and report["wrong"] == [story["payment"]["id"]]
 
 
+def test_moves_show_every_step_of_a_real_payment(room, database_url):  # The 3D hall may only show what really happened.
+    start = room.get("/api/moves").json()["last"]
+    _, story = good_payment(room)
+    mine = lambda feed: [m["to_state"] for m in feed["moves"] if m["payment"] == story["payment"]["id"]]  # noqa: E731
+    feed = room.get(f"/api/moves?after={start}").json()
+    assert mine(feed)[-2:] == ["INITIATED", "AWAITING_CUSTOMER"] and feed["last"] > start
+    assert mine(room.get("/api/moves").json()) == ["AWAITING_CUSTOMER"]  # A page opened later still sees it waiting.
+    act(room, story, "approve")
+    a = story["attempts"][-1]
+    with ConnectionPool(database_url, min_size=1, max_size=1, kwargs={"row_factory": dict_row}) as pool, pool.connection() as conn:
+        apply_result(conn, a["id"], "SUCCEEDED", utc_now())  # The gateway's message arrives.
+    assert mine(room.get(f"/api/moves?after={feed['last']}").json())[-1] == "SUCCEEDED"
+    assert mine(room.get("/api/moves").json()) == []  # Finished, so it no longer waits.
+
+
 def test_live_traffic_starts_and_stops(room, db):
     room.post("/api/traffic", json={"per_second": 10})
     time.sleep(2)

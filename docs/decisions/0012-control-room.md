@@ -2,16 +2,18 @@
 
 **Decision:** Paisa-X has a local website, http://127.0.0.1:8088, that is connected to the real running system. You can make payments, break gateways, stop Kafka or Redis, and check the money. Nothing on it is faked: each button calls the real API, the Gateway Simulator or Docker.
 
+The whole site is one 3D warehouse. A parcel is one payment, a container tower is one gateway, the robot arm is the router, and the vault is confirmed money. The camera flies to the part that belongs to the open screen.
+
 ## The seven screens
 
 | Screen | What it shows |
 |---|---|
 | Guide | The first screen: a tour whose buttons do the real thing, what is real and what is simulated, and links to the code |
-| Live | A flow map from the router to the five gateways, payments per 10 seconds, and which programs are running |
-| Make a payment | Pay once, click Pay twice, or reuse a key. You can also play the customer |
-| Payments | Every step of one payment, why that gateway was chosen, and what really happened to the money |
-| Break things | 12 kinds of failure, on one gateway or all of them |
-| Money check | Our records against the simulator's true ledger |
+| Live | Parcels moving through the hall, each gateway's share, payments per 10 seconds, and which programs are running. The camera can follow one payment |
+| Pay | Pay once, click Pay twice, or reuse a key. You can also play the customer |
+| Payments | A replay of one payment with pause, slow motion and a slider, why that gateway was chosen, and what really happened to the money |
+| Break things | 12 kinds of failure, on one gateway or all of them. A dead gateway collapses, a lost reply breaks its antenna, and a slow one slows its belt |
+| Money check | Our records against the simulator's true ledger, as coins on a scale |
 | Experiments | Saved results of the Replay Lab and the load tests (not live, and the page says so) |
 
 ## Design choices
@@ -24,7 +26,9 @@
 | Live traffic is limited to 10 per second and stops after 15 minutes | It cannot overload the laptop or run all night | Not a load test. Use `load/run.py` |
 | The page updates by asking about once a second | Simple, and it recovers by itself | Numbers can be a second or two old |
 
-| The flow map is the main picture on the Live screen | Routing is what the project does. Line thickness is the gateway's real share in the last minute | The share lags a new failure by up to a minute |
+| A 3D hall instead of charts (Three.js, all models made in code) | A viewer understands a collapsing gateway in a second | About 180 KB more to download, and a weak graphics chip draws fewer pixels. Without 3D, the panels still work |
+| `/api/moves` sends the saved steps of real payments, and the hall only draws those | The picture is proof, not decoration | A parcel moves about a second after the real step. The feed repeats the last 100 steps, because a row with a lower ID can appear late |
+| Every fact in the hall is also text in the panel | Screen readers and people who asked for less motion get the same information | Two places to keep correct |
 | The typeface (Anek Latin, open licence) is stored with the page | It works without internet in an interview | About 100 KB |
 
 ## Bugs found by using it
