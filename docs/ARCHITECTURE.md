@@ -1,6 +1,6 @@
 # Paisa-X: Core Architecture and System Design
 
-**Status:** design v1, Nov 23, 2026. No code has been built yet.
+**Status:** the original design (v1, Nov 23, 2026). Everything in it has been built since. Where the result differs, the [decision notes](decisions) say why.
 **All payments, gateways, banks and customers are simulated.** No real money or real card data is ever used.
 
 Numbers marked **[Target]** are goals we must measure. Numbers marked **[Estimate]** are planning guesses. Neither may go on a resume until measured.

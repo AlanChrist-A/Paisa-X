@@ -12,7 +12,7 @@
 | Logs | `.local/logs/*.log`, one JSON object per line | |
 | Load test | `uv run python load/run.py`; writes [load-report.md](../results/load-report.md) | k6 in Docker, so nothing is installed on Windows |
 | Chaos | `uv run paisa chaos`; writes [chaos.json](../results/chaos.json) | |
-| CI | `.github/workflows/ci.yml` | Written now; it runs when you push. Claude never pushes |
+| CI | `.github/workflows/ci.yml` | Runs on every push |
 
 ## Measured results
 

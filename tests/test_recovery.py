@@ -41,7 +41,7 @@ def calm(**method):  # A predictable market where everything works unless a test
     return catalog  # Ready.
 
 
-@pytest.fixture
+@pytest.fixture  # A fixture: tests ask for it by its name.
 def world(database_url, db, merchant):  # Builds virtual-clock worlds and closes them afterwards.
     built = []  # Tracks open worlds.
     def build(*faults, catalog=None):  # Creates one world.
@@ -108,7 +108,7 @@ def test_failover_stops_at_three_attempts(world):  # Limits repeated customer im
     assert len(w.pay()["attempts"]) == 3 and w.settle()["state"] == "FAILED"  # Three tries, then stop.
 
 
-@pytest.mark.parametrize("kind", ["webhook_lost", "webhook_duplicate", "webhook_late", "webhook_reorder"])
+@pytest.mark.parametrize("kind", ["webhook_lost", "webhook_duplicate", "webhook_late", "webhook_reorder"])  # The same test once for each kind of failure.
 def test_webhook_faults_end_correctly(world, kind):  # Bad webhooks must not corrupt state.
     w = world(fault(kind))  # Apply one webhook fault.
     w.pay()  # Start the payment.
@@ -151,7 +151,9 @@ def test_old_attempt_winning_stops_newer_attempt(world):  # Two attempts must ne
 def direct_payment(w, state):  # Creates an interrupted payment and its key.
     payment_id = uuid.uuid4()  # New ID.
     with w.pool.connection() as conn:  # Direct setup.
+        # Write a payment straight into the database.
         conn.execute("INSERT INTO payments (id, merchant_id, amount_paise, method, instrument_token, bank_code, state, deadline_at, created_at, updated_at) VALUES (%s, %s, 500, 'UPI', 'tok_test', 'BANK_A', %s, %s, %s, %s)", (payment_id, w.merchant_id, state, w.clock() + recovery.timedelta(minutes=15), w.clock(), w.clock()))
+        # And its idempotency key.
         conn.execute("INSERT INTO idempotency_keys (merchant_id, key, request_hash, payment_id, expires_at) VALUES (%s, %s, 'x', %s, %s)", (w.merchant_id, str(payment_id), payment_id, w.clock()))
     w.payment_id = payment_id  # Track it.
     return payment_id  # Hand it back.
@@ -205,7 +207,7 @@ def test_workers_skip_rows_claimed_by_another_worker(world, database_url):  # SK
 def signed(secret, event, age=0):  # Builds signed webhook headers and body.
     raw = json.dumps(event).encode()  # Exact bytes.
     stamp = str(int(time.time()) - age)  # Possibly old timestamp.
-    return raw, {"X-Sim-Timestamp": stamp, "X-Sim-Signature": sign(secret, stamp, raw), "Content-Type": "application/json"}
+    return raw, {"X-Sim-Timestamp": stamp, "X-Sim-Signature": sign(secret, stamp, raw), "Content-Type": "application/json"}  # The body and its signature.
 
 
 def test_webhook_route_security_and_duplicates(database_url, db, merchant):  # Only genuine webhooks may enter.
@@ -227,6 +229,7 @@ def test_webhook_route_security_and_duplicates(database_url, db, merchant):  # O
 
 def start_worker(database_url, simulator, **env):  # Starts one real Recovery Worker.
     args = [sys.executable, "-c", "from paisa.cli import main; main()", "worker"]  # Same command as `paisa worker`.
+    # Start the worker as its own program.
     return subprocess.Popen(args, env={**os.environ, "PYTHONPATH": os.pathsep.join([".", "src"]), "DATABASE_URL": database_url, "SIMULATOR_URL": simulator, "PAISA_WORKER_SLEEP": "0.1", "PAISA_ROUTING_POLICY": "static", **env})
 
 
@@ -239,6 +242,7 @@ def wait_until(check, seconds=45):  # Polls until a condition is true.
     return False  # Timed out.
 
 
+# The same test once for each place to crash.
 @pytest.mark.parametrize("point", ["worker_after_claim", "worker_after_status", "worker_after_void", "worker_after_apply", "worker_in_webhook", "worker_after_reverse"])
 def test_worker_killed_at_any_point_recovers(database_url, db, merchant, simulator, point):  # Phase 3 crash proof.
     fault_kind = "timeout_after_charge" if point == "worker_after_reverse" else "timeout_in_flight"  # Choose the setup.
@@ -270,7 +274,7 @@ def test_worker_killed_at_any_point_recovers(database_url, db, merchant, simulat
         assert worker.wait(timeout=30) == 137  # Confirm it really crashed at that point.
         worker = start_worker(database_url, simulator)  # Restart normally.
         assert wait_until(done)  # Recovery finishes.
-    finally:
+    finally:  # Always.
         process.kill(), process.wait()  # Stop the API.
         if worker:  # Stop the worker if running.
             worker.kill(), worker.wait()  # Clean up.
@@ -283,7 +287,7 @@ def test_soak_with_all_faults_passes_audit(database_url, db, merchant):  # Small
     assert not any(report["violations"].values())  # No money rule broke.
 
 
-@pytest.fixture
+@pytest.fixture  # A fixture: tests ask for it by its name.
 def simulator():  # Runs one fresh real simulator.
     port = free_port()  # Choose a port.
     process = launch("tests.sim_app:app", port, "/openapi.json", SIM_SEED="42")  # Start it.

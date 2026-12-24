@@ -9,7 +9,7 @@ import numpy as np  # NumPy creates small fake worlds for the tests.
 
 # Import only the pieces being tested from the experiment file.
 from experiments.phase0.routing_experiment import (
-    CONFIG, Fixed, RollingBreaker, Thompson, bootstrap_ci, make_world, run,
+    CONFIG, Fixed, RollingBreaker, Thompson, bootstrap_ci, make_world, run,  # The parts we test.
 )
 
 

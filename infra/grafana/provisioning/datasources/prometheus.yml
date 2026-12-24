@@ -1,8 +1,8 @@
 # WHAT: connects Grafana to Prometheus automatically, so nothing is clicked by hand.
-apiVersion: 1
-datasources:
-  - name: Prometheus
+apiVersion: 1  # Version of this file format.
+datasources:  # One entry per source.
+  - name: Prometheus  # The name shown in Grafana.
     uid: prom  # The dashboard refers to this ID.
-    type: prometheus
+    type: prometheus  # What kind of source it is.
     url: http://prometheus:9090  # Container name inside the Docker network.
-    isDefault: true
+    isDefault: true  # Used if a chart names no other.

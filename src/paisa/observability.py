@@ -31,25 +31,25 @@ OUTBOX_WAITING = Gauge("paisa_outbox_waiting", "Outbox events not yet in Kafka")
 
 
 class JsonFormatter(logging.Formatter):  # Turns a log record into one JSON line.
-    def format(self, record):
+    def format(self, record):  # Python calls this for every log message.
         line = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(record.created)) + f".{int(record.msecs):03d}Z",  # UTC time.
-                "level": record.levelname, "service": SERVICE["name"], "event": record.getMessage(), "trace_id": trace_id.get()}
+                "level": record.levelname, "service": SERVICE["name"], "event": record.getMessage(), "trace_id": trace_id.get()}  # What every line contains.
         line.update(getattr(record, "fields", {}))  # Extra details, such as payment_id.
         return json.dumps(line, default=str)  # default=str handles UUIDs and dates.
 
 
 def setup(service, metrics_port=None):  # Call once at process start.
-    SERVICE["name"] = service
+    SERVICE["name"] = service  # Which program is writing.
     handler = logging.StreamHandler(sys.stderr)  # One line per event.
-    handler.setFormatter(JsonFormatter())
+    handler.setFormatter(JsonFormatter())  # Write JSON.
     logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)  # Replace any earlier setup.
     logging.getLogger("httpx").setLevel(logging.WARNING)  # One line per gateway call is noise; our own events say more.
     if metrics_port:  # Workers have no web app, so they serve /metrics on their own port.
-        try:
+        try:  # Open the metrics page.
             start_http_server(metrics_port, addr="127.0.0.1")  # CAREFUL: this laptop only.
         except OSError:  # Port taken (a second copy, or a drill). Work matters more than metrics.
-            log("metrics.port_busy", logging.WARNING, port=metrics_port)
+            log("metrics.port_busy", logging.WARNING, port=metrics_port)  # The port is taken. That must not stop the program.
 
 
 def log(event, level=logging.INFO, **fields):  # log("payment.created", payment_id=...)
-    logging.getLogger("paisa").log(level, event, extra={"fields": fields})
+    logging.getLogger("paisa").log(level, event, extra={"fields": fields})  # Write one line.

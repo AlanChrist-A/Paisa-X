@@ -3,28 +3,28 @@
 # WHY OIDC: GitHub proves who it is and AWS hands back keys that expire within the hour, so no AWS key is stored here.
 name: image
 
-on:
-  push:
-    tags: ["cloud-*"]
+on:  # When it runs:
+  push:  # on a push,
+    tags: ["cloud-*"]  # but only of a tag with this name.
 
-permissions:
-  contents: read
+permissions:  # What this job may do.
+  contents: read  # Read the code.
   id-token: write  # Lets this job ask GitHub for its identity token.
 
-env:
+env:  # Values used below.
   REGISTRY: 328967576363.dkr.ecr.ap-south-1.amazonaws.com  # An account ID is not a secret.
 
-jobs:
-  push:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+jobs:  # The work.
+  push:  # One job named push.
+    runs-on: ubuntu-24.04  # A fresh Linux computer from GitHub.
+    timeout-minutes: 20  # Stop it if it hangs.
     steps:  # CAREFUL: actions are pinned to exact commits, because this job can log in to AWS.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739  # v6.3.3
-        with:
-          role-to-assume: arn:aws:iam::328967576363:role/paisa-x-github-push
-          aws-region: ap-south-1
-      - name: Build and push
+        with:  # With these settings:
+          role-to-assume: arn:aws:iam::328967576363:role/paisa-x-github-push  # the role it may use,
+          aws-region: ap-south-1  # and the region: Mumbai.
+      - name: Build and push  # Three commands: log Docker in to the registry, build the image, upload it.
         run: |
           aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
           docker build -t "$REGISTRY/paisa-x:$GITHUB_REF_NAME" .

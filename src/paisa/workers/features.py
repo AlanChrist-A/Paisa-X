@@ -25,15 +25,15 @@ RESULT = {0: "duplicate", 1: "counted", 2: "late"}  # Names for the Redis script
 
 
 def handle(r, value, partition=0):  # Processes one event. Returns what happened to it.
-    try:
+    try:  # Broken text would raise an error.
         event = json.loads(value)  # Parse.
-    except ValueError:
-        return "invalid"
+    except ValueError:  # Not JSON.
+        return "invalid"  # Skip it.
     if problems(event):  # Broken events are left to the dead-letter check.
-        return "invalid"
+        return "invalid"  # Skip it.
     s = signal(event)  # Health signal, if any.
     if s is None:  # Says nothing about gateway health.
-        return "ignored"
+        return "ignored"  # Not about health.
     gateway, method, minute, at, ok = s  # Unpack.
     return RESULT[redis_store.apply(r, event["event_id"], gateway, method, minute, at, ok, LATENESS, partition)]  # Atomic, duplicate-safe update.
 
@@ -44,7 +44,7 @@ def run(group="feature-worker", rebuild=False, idle_polls=None, r=None):  # Runs
     rewind = lambda c, parts: c.assign([TopicPartition(p.topic, p.partition, OFFSET_BEGINNING) for p in parts])  # Start from the oldest event.
     consumer.subscribe([LIFECYCLE], **({"on_assign": rewind} if rebuild else {}))  # Normal runs continue where they stopped.
     totals, quiet = Counter(), 0  # Outcome counts and empty polls in a row.
-    try:
+    try:  # Close the consumer at the end.
         while idle_polls is None or quiet < idle_polls:  # Keep going.
             batch = [m for m in consumer.consume(500, timeout=2) if not m.error()]  # Next events.
             quiet = 0 if batch or not consumer.assignment() else quiet + 1  # Not idle until Kafka has given us partitions.
@@ -52,20 +52,20 @@ def run(group="feature-worker", rebuild=False, idle_polls=None, r=None):  # Runs
                 totals[handle(r, m.value(), m.partition())] += 1  # Update Redis.
             if batch:  # Only after Redis has every update.
                 consumer.commit(asynchronous=False)  # Remember our place in Kafka.
-    finally:
+    finally:  # Always.
         consumer.close()  # Leave the group cleanly.
-    return dict(totals)
+    return dict(totals)  # What was counted.
 
 
 def main():  # `paisa features`.
     obs.setup("features", METRICS_PORT)  # JSON logs, and a port that shows we are alive.
-    while True:
-        try:
-            run()
+    while True:  # For ever.
+        try:  # An error must not end the worker.
+            run()  # Do the work.
         except (KafkaException, RedisError) as error:  # Kafka or Redis went away. Payments do not need this worker.
             obs.log("features.unavailable", logging.WARNING, error=str(error))  # Visible in logs.
             time.sleep(2)  # Then connect again. Repeated events are ignored, so nothing is counted twice.
 
 
 def rebuild_main():  # `paisa features-rebuild`.
-    run(rebuild=True)
+    run(rebuild=True)  # Go.

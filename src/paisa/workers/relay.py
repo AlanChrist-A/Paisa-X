@@ -26,7 +26,7 @@ RELAY_LOCK = 5_005  # Advisory lock number. CAREFUL: only one relay may run at a
 
 
 class KafkaUnavailable(Exception):  # Kafka did not confirm every event.
-    pass
+    pass  # Nothing extra: the name is enough.
 
 
 def relay_once(pool, producer, clock=utc_now):  # Publishes one batch. Returns how many were published.
@@ -35,9 +35,10 @@ def relay_once(pool, producer, clock=utc_now):  # Publishes one batch. Returns h
             return 0  # Let it work.
         rows = conn.execute("SELECT id, topic, key, event FROM outbox WHERE published_at IS NULL ORDER BY id LIMIT %s", (BATCH,)).fetchall()  # Oldest first.
         if not rows:  # Nothing to do.
-            return 0
+            return 0  # Nothing to send.
         failed = []  # Delivery errors reported by Kafka.
         for r in rows:  # Queue every event.
+            # The key keeps all events of one payment in order. Problems go into `failed`.
             producer.produce(r["topic"], key=r["key"], value=json.dumps(r["event"]).encode(), on_delivery=lambda err, msg: failed.append(err) if err else None)
         # Wait longer than message.timeout.ms, so every event is either confirmed or failed.
         if producer.flush(15) or failed:  # Something was not confirmed.
@@ -53,13 +54,14 @@ def main():  # Runs the relay until stopped.
     producer = kafka.producer()  # One producer for the whole run.
     with ConnectionPool(os.getenv("DATABASE_URL") or postgres.url(), min_size=1, max_size=1, kwargs={"row_factory": dict_row}) as pool:  # One connection is enough.
         while True:  # Forever.
-            try:
+            try:  # An error must not end the relay.
                 sent = relay_once(pool, producer)  # One round.
             except KafkaUnavailable as error:  # Kafka is down. Payments keep working; events wait.
                 obs.log("kafka.unavailable", logging.WARNING, error=str(error))  # Visible in logs.
-                sent = 0
+                sent = 0  # Nothing was sent.
             obs.EVENTS_RELAYED.inc(sent)  # Progress for dashboards.
             if not sent:  # Nothing published this round.
                 with pool.connection() as conn:  # Idle moment: measure the backlog.
+                    # Shown in Grafana: how many events wait.
                     obs.OUTBOX_WAITING.set(conn.execute("SELECT count(*) AS n FROM outbox WHERE published_at IS NULL").fetchone()["n"])
                 time.sleep(0.5)  # Avoid a busy loop.

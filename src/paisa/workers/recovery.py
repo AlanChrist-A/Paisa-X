@@ -142,8 +142,8 @@ def main():  # Runs the worker until stopped.
         while True:  # Keep working.
             try:  # A database restart should not kill the worker.
                 run_once(pool, http)  # One round.
-                obs.RECOVERY_ROUNDS.labels("ok").inc()
+                obs.RECOVERY_ROUNDS.labels("ok").inc()  # One good round more.
             except psycopg.OperationalError as error:  # Temporary database problem.
-                obs.RECOVERY_ROUNDS.labels("error").inc()
+                obs.RECOVERY_ROUNDS.labels("error").inc()  # One bad round more.
                 obs.log("database.unavailable", logging.WARNING, error=type(error).__name__)  # Log without secrets.
             time.sleep(pause)  # Short pause.

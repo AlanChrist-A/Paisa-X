@@ -116,8 +116,8 @@ def test_retry_budget_limits_retries():  # A failing gateway must not create a r
 
 
 @pytest.mark.parametrize("target,code,signal", [  # What each result says about gateway health.
-    ("SUCCEEDED", None, True), ("AWAITING_CUSTOMER", None, True), ("DECLINED", None, None),
-    ("FAILED_SAFE", "GATEWAY_DOWN", False), ("UNKNOWN", None, False), ("FAILED_SAFE", "NOT_SUPPORTED", None),
+    ("SUCCEEDED", None, True), ("AWAITING_CUSTOMER", None, True), ("DECLINED", None, None),  # Good, good, and "says nothing about the gateway".
+    ("FAILED_SAFE", "GATEWAY_DOWN", False), ("UNKNOWN", None, False), ("FAILED_SAFE", "NOT_SUPPORTED", None),  # Bad, bad, and "says nothing about the gateway".
 ])
 def test_health_signal(target, code, signal):  # A customer's low balance is not the gateway's fault.
     assert health_signal(target, code) is signal  # Check the mapping.
@@ -137,7 +137,7 @@ def test_decision_is_logged(database_url, db, merchant):  # Every route must be 
     world = World(database_url, merchant["id"], 1, (), calm(), router=Router(RollingPolicy(explore=0)))  # Build a world.
     try:  # Always clean up.
         world.pay()  # One payment.
-    finally:
+    finally:  # Always.
         world.close()  # Release resources.
     row = db.execute("SELECT chosen, options, policy_version, explored, fallback, scores FROM routing_decisions").fetchone()  # Read it.
     assert row["chosen"] == "alpha" and row["policy_version"] == "rolling-v1" and row["explored"] is False and row["fallback"] is False  # Correct record.
@@ -151,7 +151,7 @@ def test_retry_storm_stays_within_budget(database_url, db, merchant):  # Phase 4
         for number in range(50):  # 50 payments during a total outage.
             world.ms += 200  # Five per second.
             world.pay(f"storm-{number}")  # Every first attempt fails.
-    finally:
+    finally:  # Always.
         world.close()  # Release resources.
     total = db.execute("SELECT count(*) AS n FROM payment_attempts").fetchone()["n"]  # All gateway calls.
     assert 0 < total - 50 <= 10 + 5  # Retries happen, but stay within burst + 10% of traffic.

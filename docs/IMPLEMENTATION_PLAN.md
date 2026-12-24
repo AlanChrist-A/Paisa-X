@@ -195,7 +195,7 @@
 
 **Before anything is created:**
 - Check current AWS Free plan rules, eligible instance types and prices.
-- You open the AWS account yourself and turn on MFA. Claude never handles your AWS password or payment details.
+- You open the AWS account yourself and turn on MFA. Nobody else ever handles your AWS password or payment details.
 - Agree the budget limit and maximum run time together.
 
 **Build (design in Architecture section 15):**

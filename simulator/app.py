@@ -53,6 +53,7 @@ async def deliver_once(sim, now, client, url, secret):  # Sends every webhook th
     for event in sim.due_webhooks(now):  # Go through ready webhooks.
         body = json.dumps(event, sort_keys=True, separators=(",", ":")).encode()  # Exact bytes to sign.
         timestamp = str(int(time.time()))  # Current time in seconds.
+        # The signature travels next to the body.
         headers = {"X-Sim-Timestamp": timestamp, "X-Sim-Signature": sign(secret, timestamp, body), "Content-Type": "application/json"}
         try:  # A receiver being down must not crash the simulator.
             await client.post(url.replace("{gateway}", event["gateway"]), content=body, headers=headers)  # Fill in the gateway name.
@@ -74,7 +75,7 @@ def create_app(seed=None, clock=None, use_latency=True):  # Builds the app. Test
                 await deliver_once(sim, now(), client, url, secret)  # Send what is due.
                 await asyncio.sleep(0.05)  # CHANGE ME: check every 50 ms.
 
-    @asynccontextmanager
+    @asynccontextmanager  # Code before `yield` runs at the start, code after it at the end.
     async def lifespan(_):  # Starts and stops the background loop.
         task = asyncio.create_task(deliver_forever()) if url else None  # Run only if a target is set.
         yield  # The app serves requests here.
@@ -97,22 +98,22 @@ def create_app(seed=None, clock=None, use_latency=True):  # Builds the app. Test
             await asyncio.sleep(reply["latency_ms"] / 1000)  # Wait without blocking other requests.
         return JSONResponse(reply, STATUS_CODES.get(reply["result"], 200))  # Reply with the right code.
 
-    @app.get("/sim/{gateway}/status/{attempt_id}")
+    @app.get("/sim/{gateway}/status/{attempt_id}")  # Ask what happened to a try.
     async def status(gateway: str, attempt_id: str):  # Check an attempt.
         known(gateway)  # Validate the gateway.
         return sim.status(gateway, attempt_id, now())  # Return its state.
 
-    @app.post("/sim/{gateway}/void/{attempt_id}")
+    @app.post("/sim/{gateway}/void/{attempt_id}")  # Cancel a try.
     async def void(gateway: str, attempt_id: str):  # Block an attempt forever.
         known(gateway)  # Validate the gateway.
         return sim.void(gateway, attempt_id, now())  # Return the result.
 
-    @app.post("/sim/{gateway}/reverse/{attempt_id}")
+    @app.post("/sim/{gateway}/reverse/{attempt_id}")  # Pay the money back.
     async def reverse(gateway: str, attempt_id: str):  # Return the money.
         known(gateway)  # Validate the gateway.
         return sim.reverse(gateway, attempt_id, now())  # Return the result.
 
-    @app.post("/sim/admin/faults")
+    @app.post("/sim/admin/faults")  # Break something.
     async def add_fault(body: FaultIn):  # Inject a live fault, used by tests and the demo.
         known(body.gateway)  # Validate the gateway.
         if body.kind not in FAULT_KINDS:  # Validate the fault type.
@@ -121,22 +122,22 @@ def create_app(seed=None, clock=None, use_latency=True):  # Builds the app. Test
         sim.faults.append(Fault(body.kind, body.gateway, start, start + body.duration_ms, body.value, body.method, body.bank))  # Activate it.
         return {"active_from_ms": start, "active_until_ms": start + body.duration_ms}  # Confirm the window.
 
-    @app.get("/sim/admin/faults")
+    @app.get("/sim/admin/faults")  # What is broken now?
     async def list_faults():  # Which faults are active, for the Control Room.
         at = now()  # `now_ms` also tells callers how long this simulated world has existed.
         return {"now_ms": at, "active": [{"kind": f.kind, "gateway": f.gateway, "value": f.value, "seconds_left": (f.end_ms - at + 999) // 1000} for f in sim.faults if f.start_ms <= at < f.end_ms]}
 
-    @app.delete("/sim/admin/faults")
+    @app.delete("/sim/admin/faults")  # Repair everything.
     async def clear_faults():  # Repair every gateway.
         sim.faults.clear()  # Money already moved stays moved.
-        return {"active": []}
+        return {"active": []}  # Nothing is broken.
 
-    @app.post("/sim/admin/customer/{gateway}/{attempt_id}")
+    @app.post("/sim/admin/customer/{gateway}/{attempt_id}")  # The customer says yes or no.
     async def customer(gateway: str, attempt_id: str, action: Literal["hold", "approve", "decline", "charge_anyway"]):  # A person plays the customer, or a broken gateway.
         known(gateway)  # Validate the gateway.
         return sim.customer(gateway, attempt_id, action, now())  # Return the state.
 
-    @app.get("/sim/admin/truth")
+    @app.get("/sim/admin/truth")  # The hidden truth about the money.
     async def truth():  # The true money ledger, for the audit only.
         sim.advance(now())  # Bring the world up to date.
         return sim.truth()  # Return it.

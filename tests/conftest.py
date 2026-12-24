@@ -36,14 +36,14 @@ def database_url():  # Builds a private, fully migrated test database.
         postgres.stop()  # Stop the server.
 
 
-@pytest.fixture
+@pytest.fixture  # A fixture: tests ask for it by its name.
 def db(database_url):  # Gives a test a clean database connection.
     with psycopg.connect(database_url, autocommit=True, row_factory=psycopg.rows.dict_row) as conn:  # Open it.
         conn.execute("TRUNCATE merchants, payments, attempt_transitions, routing_decisions, webhook_inbox, reversal_tasks, outbox CASCADE")  # Empty data tables.
         yield conn  # The test runs here.
 
 
-@pytest.fixture
+@pytest.fixture  # A fixture: tests ask for it by its name.
 def merchant(db, database_url):  # Creates one test merchant and its login headers.
     merchant_id, api_key = postgres.create_merchant(database_url)  # Store only the key's hash.
     return {"id": merchant_id, "headers": {"Authorization": f"Bearer {api_key}"}}  # Ready for API calls.

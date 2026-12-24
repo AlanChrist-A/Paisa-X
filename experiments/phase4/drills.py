@@ -44,7 +44,7 @@ def outage_drill(database_url, merchant_id, seed=11, seconds=90, start_s=20, end
     try:  # Always release resources.
         run_traffic(world, make_traffic(seed, seconds * 5, 5), kill_busiest)  # Five payments per second.
         report = audit_records(database_url, world.sim.truth())  # Check the money.
-    finally:
+    finally:  # Always.
         world.close()  # Clean up.
     with psycopg.connect(database_url) as conn:  # Read what the router really did.
         rows = conn.execute("SELECT created_at, gateway FROM payment_attempts WHERE attempt_no = 1").fetchall()  # First choices.

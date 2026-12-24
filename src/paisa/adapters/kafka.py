@@ -19,7 +19,7 @@ RETENTION = {"retention.ms": str(7 * 24 * 3600 * 1000), "retention.bytes": str(2
 
 
 def producer():  # A producer that never writes a duplicate on its own retries.
-    return Producer({
+    return Producer({  # A producer sends messages.
         "bootstrap.servers": BOOTSTRAP,  # Where Kafka is.
         "enable.idempotence": True,  # Kafka drops the producer's own retry duplicates and keeps order.
         "acks": "all",  # Wait until every in-sync copy has the event before calling it saved.
@@ -29,6 +29,7 @@ def producer():  # A producer that never writes a duplicate on its own retries.
 
 
 def consumer(group):  # A consumer that starts from the oldest event and commits manually.
+    # A consumer reads messages. It starts at the oldest one, and we say ourselves when one is done.
     return Consumer({"bootstrap.servers": BOOTSTRAP, "group.id": group, "auto.offset.reset": "earliest", "enable.auto.commit": False})
 
 
@@ -36,11 +37,11 @@ def reset_topics():  # Deletes and recreates every topic. CAREFUL: drills only; 
     admin = AdminClient({"bootstrap.servers": BOOTSTRAP})  # Admin connection.
     existing = [t for t in TOPICS if t in admin.list_topics(timeout=10).topics]  # Ours that exist.
     for future in admin.delete_topics(existing).values() if existing else []:  # Delete them.
-        future.result()
+        future.result()  # Wait until it is done.
     for _ in range(30):  # Deletion finishes in the background, so wait for it.
-        if not set(TOPICS) & set(admin.list_topics(timeout=10).topics):
-            break
-        time.sleep(1)
+        if not set(TOPICS) & set(admin.list_topics(timeout=10).topics):  # Are our topics gone?
+            break  # Yes, so stop waiting.
+        time.sleep(1)  # Wait a second.
     ensure_topics()  # Fresh, empty topics.
 
 

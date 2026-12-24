@@ -36,7 +36,7 @@ AI-written code is only useful on your resume if you can defend it.
 
 1. **Before building:** write in your own words what this phase should do and how we will know it works.
 2. **While building:** read the commented code and ask about anything unclear.
-3. **When something breaks:** try to find the cause yourself first, then ask Claude.
+3. **When something breaks:** try to find the cause yourself first, then ask for help.
 4. **Before moving on:** finish a short decision note, one failure you reproduced, and a 60-second explain-back.
 5. **For the most important logic:** rewrite one small piece without AI.
 

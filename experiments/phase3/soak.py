@@ -125,11 +125,11 @@ def soak(database_url, merchant_id, payments=10_000, seed=7, per_second=5):  # R
     try:  # Always release resources.
         run_traffic(world, traffic)  # Run everything.
         return audit_records(database_url, world.sim.truth())  # Compare with the hidden truth.
-    finally:
+    finally:  # Always.
         world.close()  # Clean up.
 
 
-@contextmanager
+@contextmanager  # Turns the function below into something for `with`.
 def temporary_database(prefix):  # Creates a migrated, disposable database and always removes it.
     started_db = postgres.start()  # Start Postgres if needed.
     name = f"{prefix}_{os.getpid()}"  # Unique name.
@@ -141,7 +141,7 @@ def temporary_database(prefix):  # Creates a migrated, disposable database and a
         url = postgres.url(name)  # Its address.
         postgres.migrate(url)  # Build tables.
         yield url  # The caller runs here.
-    finally:
+    finally:  # Always.
         with psycopg.connect(postgres.url("postgres"), autocommit=True) as admin:  # Admin connection.
             admin.execute(f'DROP DATABASE "{name}" WITH (FORCE)')  # CAREFUL: only this temporary database.
         if started_db:  # Leave Postgres as we found it.

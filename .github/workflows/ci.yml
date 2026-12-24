@@ -4,40 +4,40 @@
 #       Redis runs as a service too, so the Redis test is not skipped.
 name: ci
 
-on:
-  push:
-  pull_request:
+on:  # When it runs:
+  push:  # every push,
+  pull_request:  # and every pull request (a proposed change).
 
-permissions:
+permissions:  # What this job may do.
   contents: read  # Read-only token: CI cannot change the repository.
 
-jobs:
-  test:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    services:
-      postgres:
+jobs:  # The work.
+  test:  # One job named test.
+    runs-on: ubuntu-24.04  # A fresh Linux computer from GitHub.
+    timeout-minutes: 40  # Stop it if it hangs.
+    services:  # Programs that run beside the tests.
+      postgres:  # The database.
         image: postgres:16-alpine  # Same major version as local (16).
-        env:
-          POSTGRES_USER: paisa
+        env:  # Its settings:
+          POSTGRES_USER: paisa  # user name,
           POSTGRES_PASSWORD: ci-only-password  # Throwaway container, never reachable from outside the job.
-          POSTGRES_DB: paisa
-        ports: ["5432:5432"]
-        options: >-
+          POSTGRES_DB: paisa  # and the name of the database.
+        ports: ["5432:5432"]  # Reachable at port 5432.
+        options: >-  # Wait until the database really answers.
           --health-cmd "pg_isready -U paisa" --health-interval 5s --health-timeout 5s --health-retries 10
-      redis:
-        image: redis:7.4-alpine
-        ports: ["6379:6379"]
-    env:
-      PAISA_PG_URL: postgresql://paisa:ci-only-password@127.0.0.1:5432/{database}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-        with:
-          python-version: "3.12"
+      redis:  # The router's memory.
+        image: redis:7.4-alpine  # A small image.
+        ports: ["6379:6379"]  # Reachable at port 6379.
+    env:  # Settings for our own program.
+      PAISA_PG_URL: postgresql://paisa:ci-only-password@127.0.0.1:5432/{database}  # Tells Paisa-X to use this database.
+    steps:  # One after the other. A failed step stops the job.
+      - uses: actions/checkout@v4  # Get the code.
+      - uses: astral-sh/setup-uv@v5  # Install uv, the Python package tool.
+        with:  # With this setting:
+          python-version: "3.12"  # the same Python as on the laptop.
       - name: Install
-        run: uv sync --locked
+        run: uv sync --locked  # --locked = exactly the versions in uv.lock.
       - name: Lint (syntax errors and undefined names)
-        run: uvx ruff check . --select E9,F63,F7,F82
+        run: uvx ruff check . --select E9,F63,F7,F82  # ruff looks for real mistakes, not for style.
       - name: Tests (includes the core import rule)
-        run: uv run pytest -q
+        run: uv run pytest -q  # -q = short output.

@@ -4,33 +4,37 @@
 # ONE-TIME SETUP (done): repository Settings > Pages > Source: "GitHub Actions".
 name: pages
 
-on:
-  push:
-    branches: [main]
-    paths: ["demo/**", ".github/workflows/pages.yml"]
-  workflow_dispatch:
+on:  # When it runs:
+  push:  # on a push
+    branches: [main]  # to the main branch
+    paths: ["demo/**", ".github/workflows/pages.yml"]  # that changes one of these files,
+  workflow_dispatch:  # or by hand.
 
-permissions:
-  contents: read
+permissions:  # What this job may do.
+  contents: read  # Read the code.
   pages: write  # Lets this job publish the page.
   id-token: write  # GitHub Pages checks who is publishing.
 
-jobs:
-  publish:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+jobs:  # The work.
+  publish:  # One job named publish.
+    runs-on: ubuntu-24.04  # A fresh Linux computer from GitHub.
+    timeout-minutes: 10  # Stop it if it hangs.
+    environment:  # Shown on the repository's front page:
+      name: github-pages  # the name
+      url: ${{ steps.deploy.outputs.page_url }}  # and the link.
     steps:  # Pinned to exact commits, like image.yml.
+      # Get the code.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      # Install Node.js.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
-        with:
-          node-version: 24
-      - run: npm ci && npm test && npm run build
-        working-directory: demo
+        with:  # With this setting:
+          node-version: 24  # the version.
+      - run: npm ci && npm test && npm run build  # Install the packages, test, build.
+        working-directory: demo  # In this folder.
+      # Pack the finished page.
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf  # v5.0.1
-        with:
-          path: demo/dist
-      - id: deploy
+        with:  # With this setting:
+          path: demo/dist  # the folder to pack.
+      - id: deploy  # A name, so its link can be read above.
+        # Publish it.
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1

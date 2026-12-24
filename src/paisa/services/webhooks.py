@@ -35,6 +35,7 @@ def valid_signature(secret, timestamp, raw, signature, now_seconds):  # Checks a
 
 
 def store(conn, event):  # Saves one event. A duplicate is safely ignored.
+    # Save it. A repeated webhook is ignored.
     conn.execute("INSERT INTO webhook_inbox (gateway, gateway_event_id, attempt_id, status, payload) VALUES (%s, %s, %s, %s, %s) ON CONFLICT DO NOTHING", (event["gateway"], event["event_id"], event["attempt_id"], event["status"], Jsonb(event)))
 
 

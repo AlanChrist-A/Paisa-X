@@ -69,4 +69,4 @@ def main():  # Entry point of the `paisa` command.
 
 
 if __name__ == "__main__":  # Lets `paisa up` start workers with `python -m paisa.cli worker`.
-    main()
+    main()  # Go.

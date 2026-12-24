@@ -1,14 +1,17 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- WHAT: the only HTML file. It is almost empty, because React draws the whole page into #root. -->
+<html lang="en"> <!-- The page is in English. -->
+  <head> <!-- Facts about the page. Nothing here is drawn. -->
+    <meta charset="utf-8" /> <!-- Letters of every language, and the ₹ sign. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1" /> <!-- Fit the width of a phone. -->
+    <!-- The text that search engines show. -->
     <meta name="description" content="Break a payment system and see if the money stays right. A 3D simulation of Paisa-X, with failing gateways, lost replies and double clicks." />
+    <!-- The small picture in the browser tab, drawn right here as SVG. -->
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23171b1a'/></svg>" />
-    <title>Paisa-X Control Room</title>
+    <title>Paisa-X Control Room</title> <!-- The name in the browser tab. -->
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/control/main.tsx"></script>
+    <div id="root"></div> <!-- React fills this box. -->
+    <script type="module" src="/src/control/main.tsx"></script> <!-- The first file of the program. -->
   </body>
 </html>

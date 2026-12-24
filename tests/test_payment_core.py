@@ -29,17 +29,19 @@ def gateway_reply(result, status=200, **extra):  # Builds a fake gateway handler
     calls = []  # Records every request it receives.
     def handler(request):  # Runs for each fake HTTP call.
         calls.append(request)  # Count it.
+        # The fake gateway's answer.
         return httpx.Response(status, json={"result": result, "processed": result != "FAILED", "customer_prompted": result == "AWAITING_CUSTOMER", **extra})
     handler.calls = calls  # Let the test read the call list.
     return handler  # Hand it back.
 
 
 def api(database_url, handler):  # Builds the real API connected to a fake gateway.
+    # Our real API, connected to the fake gateway.
     return TestClient(create_app(database_url, httpx.Client(transport=httpx.MockTransport(handler), base_url="http://sim")))
 
 
 def post(client, merchant, key="key-1", body=BODY):  # Sends one payment request.
-    return client.post("/v1/payments", json=body, headers={**merchant["headers"], "Idempotency-Key": key})
+    return client.post("/v1/payments", json=body, headers={**merchant["headers"], "Idempotency-Key": key})  # Send a payment.
 
 
 @pytest.mark.parametrize("bad", [0, -1, 1.5, True, "100", 10**12])  # Unsafe amounts.
@@ -69,38 +71,38 @@ def test_random_events_never_create_an_illegal_path(machine, start, targets):  #
 
 
 @pytest.mark.parametrize("reply,state", [  # Every gateway answer maps to one safe meaning.
-    ({"result": "SUCCEEDED"}, "SUCCEEDED"), ({"result": "AWAITING_CUSTOMER"}, "AWAITING_CUSTOMER"),
-    ({"result": "DECLINED"}, "DECLINED"), ({"result": "FAILED", "processed": False}, "FAILED_SAFE"),
-    ({"result": "UNSUPPORTED", "processed": False}, "FAILED_SAFE"), ({"result": "VOIDED"}, "FAILED_SAFE"),
-    ({"result": "FAILED"}, "UNKNOWN"), ({"result": "TIMEOUT", "processed": True}, "UNKNOWN"),
-    ({"result": "SOMETHING_NEW"}, "UNKNOWN"), (None, "UNKNOWN"),
+    ({"result": "SUCCEEDED"}, "SUCCEEDED"), ({"result": "AWAITING_CUSTOMER"}, "AWAITING_CUSTOMER"),  # What the gateway says -> what we store.
+    ({"result": "DECLINED"}, "DECLINED"), ({"result": "FAILED", "processed": False}, "FAILED_SAFE"),  # A clear no.
+    ({"result": "UNSUPPORTED", "processed": False}, "FAILED_SAFE"), ({"result": "VOIDED"}, "FAILED_SAFE"),  # Also a clear no: no money can have moved.
+    ({"result": "FAILED"}, "UNKNOWN"), ({"result": "TIMEOUT", "processed": True}, "UNKNOWN"),  # Unclear, so never treat it as failed.
+    ({"result": "SOMETHING_NEW"}, "UNKNOWN"), (None, "UNKNOWN"),  # Even stranger answers are unclear too.
 ])
 def test_unclear_gateway_answers_are_unknown(reply, state):  # If in doubt, assume money may have moved.
     assert classify(reply) == state  # Check the mapping.
 
 
 def test_static_router_respects_support_and_priority():  # The router may only pick a valid gateway.
-    configs = [{"gateway": "b", "priority": 2, "methods": ["UPI"], "skip_banks": [], "networks": []},
-               {"gateway": "a", "priority": 1, "methods": ["UPI"], "skip_banks": ["BANK_A"], "networks": []}]
+    configs = [{"gateway": "b", "priority": 2, "methods": ["UPI"], "skip_banks": [], "networks": []},  # Two gateways.
+               {"gateway": "a", "priority": 1, "methods": ["UPI"], "skip_banks": ["BANK_A"], "networks": []}]  # This one is first, but not for BANK_A.
     assert choose_gateway({"method": "UPI", "bank": "BANK_A", "network": None}, configs) == "b"  # a skips this bank.
     assert choose_gateway({"method": "UPI", "bank": "BANK_B", "network": None}, configs) == "a"  # a has priority.
     assert choose_gateway({"method": "CARD", "bank": "BANK_B", "network": "NET_X"}, configs) is None  # No support.
 
 
 @pytest.mark.parametrize("payments,transitions,truth,name", [  # Each case should trigger one audit rule.
-    ([{"id": "p", "amount_paise": 10, "state": "AWAITING_CUSTOMER"}], [], {"p": 20}, "overcharged"),
-    ([{"id": "p", "amount_paise": 10, "state": "SUCCEEDED"}], [], {}, "success_without_charge"),
-    ([{"id": "p", "amount_paise": 10, "state": "FAILED"}], [], {"p": 10}, "failed_with_money"),
-    ([], [], {"ghost": 10}, "charge_without_payment"),
-    ([], [{"from_state": "DECLINED", "to_state": "INITIATED"}], {}, "illegal_transitions"),
+    ([{"id": "p", "amount_paise": 10, "state": "AWAITING_CUSTOMER"}], [], {"p": 20}, "overcharged"),  # Charged too much.
+    ([{"id": "p", "amount_paise": 10, "state": "SUCCEEDED"}], [], {}, "success_without_charge"),  # We say paid, but no money came.
+    ([{"id": "p", "amount_paise": 10, "state": "FAILED"}], [], {"p": 10}, "failed_with_money"),  # We say failed, but the money was taken.
+    ([], [], {"ghost": 10}, "charge_without_payment"),  # Money without a payment.
+    ([], [{"from_state": "DECLINED", "to_state": "INITIATED"}], {}, "illegal_transitions"),  # A step that is not allowed.
 ])
 def test_audit_catches_each_problem(payments, transitions, truth, name):  # The judge must not miss a bad case.
     assert audit(payments, transitions, truth)["violations"][name] == 1  # Exactly one problem found.
 
 
 def test_audit_passes_clean_records():  # Correct records produce no false alarm.
-    payments = [{"id": "s", "amount_paise": 10, "state": "SUCCEEDED"}, {"id": "f", "amount_paise": 9, "state": "FAILED"}]
-    assert not any(audit(payments, [{"from_state": None, "to_state": "INITIATED"}], {"s": 10})["violations"].values())
+    payments = [{"id": "s", "amount_paise": 10, "state": "SUCCEEDED"}, {"id": "f", "amount_paise": 9, "state": "FAILED"}]  # One paid, one failed.
+    assert not any(audit(payments, [{"from_state": None, "to_state": "INITIATED"}], {"s": 10})["violations"].values())  # No rule is broken.
 
 
 def test_payment_is_saved_and_can_be_read(database_url, merchant):  # Normal path.
@@ -126,8 +128,8 @@ def test_same_key_different_body_is_rejected(database_url, merchant):  # This is
 
 
 @pytest.mark.parametrize("result,status,payment_state,attempt_state", [  # How each outcome is stored.
-    ("SUCCEEDED", 200, "SUCCEEDED", "SUCCEEDED"), ("DECLINED", 200, "FAILED", "DECLINED"),
-    ("FAILED", 503, "FAILED", "FAILED_SAFE"), ("TIMEOUT", 504, "PENDING_CONFIRMATION", "UNKNOWN"),
+    ("SUCCEEDED", 200, "SUCCEEDED", "SUCCEEDED"), ("DECLINED", 200, "FAILED", "DECLINED"),  # Gateway result, HTTP code, payment state, try state.
+    ("FAILED", 503, "FAILED", "FAILED_SAFE"), ("TIMEOUT", 504, "PENDING_CONFIRMATION", "UNKNOWN"),  # Failed for sure, or unclear.
 ])
 def test_gateway_outcomes(database_url, merchant, result, status, payment_state, attempt_state):  # One call only.
     gateway = gateway_reply(result, status)  # Fake gateway.
@@ -190,8 +192,8 @@ def test_login_and_merchant_isolation(database_url, merchant, db):  # One mercha
 
 
 @pytest.mark.parametrize("change", [  # Inputs the API must refuse.
-    {"amount_paise": -1}, {"amount_paise": 10.5}, {"amount_paise": "100"}, {"method": "CASH"},
-    {"instrument_token": "4111111111111111"}, {"unexpected": "field"},
+    {"amount_paise": -1}, {"amount_paise": 10.5}, {"amount_paise": "100"}, {"method": "CASH"},  # Wrong amounts, and a method that does not exist.
+    {"instrument_token": "4111111111111111"}, {"unexpected": "field"},  # A real card number, and a field we do not know.
 ])
 def test_invalid_requests_are_rejected(database_url, merchant, change):  # Includes a real-looking card number.
     gateway = gateway_reply("SUCCEEDED")  # Fake gateway.
@@ -202,11 +204,13 @@ def test_invalid_requests_are_rejected(database_url, merchant, change):  # Inclu
 
 def insert_payment(db, merchant, **change):  # Directly inserts a payment, skipping the app.
     row = {"id": uuid.uuid4(), "merchant_id": merchant["id"], "amount_paise": 100, "state": "PROCESSING", **change}  # Values.
+    # Write a payment straight into the database.
     db.execute("INSERT INTO payments (id, merchant_id, amount_paise, method, instrument_token, bank_code, state, deadline_at) VALUES (%(id)s, %(merchant_id)s, %(amount_paise)s, 'UPI', 'tok_test', 'BANK_A', %(state)s, now())", row)
     return row["id"]  # Hand back its ID.
 
 
 def insert_attempt(db, payment_id, number, state, winner=False):  # Directly inserts an attempt.
+    # Write a try straight into the database.
     db.execute("INSERT INTO payment_attempts (id, payment_id, attempt_no, gateway, state, is_winner) VALUES (%s, %s, %s, 'alpha', %s, %s)", (uuid.uuid4(), payment_id, number, state, winner))
 
 
@@ -243,6 +247,7 @@ def test_database_blocks_changing_final_payment(db, merchant):  # Invariant I5.
         db.execute("UPDATE payments SET state = 'FAILED' WHERE id = %s", (payment_id,))  # Try it.
 
 
+# Changing or deleting history must fail.
 @pytest.mark.parametrize("sql", ["UPDATE attempt_transitions SET to_state = 'FAILED_SAFE'", "DELETE FROM attempt_transitions"])
 def test_history_is_append_only(database_url, merchant, db, sql):  # Audit history cannot be rewritten.
     with api(database_url, gateway_reply("SUCCEEDED")) as client:  # Start the API.

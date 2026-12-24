@@ -17,6 +17,12 @@ TTL = 24 * 3600  # Keys expire after a day, so Redis cannot fill up.
 
 # Runs inside Redis as ONE atomic step: no other client can see a half-finished update.
 # It returns 0 = duplicate, 1 = counted, 2 = too late.
+# The language is Lua, which Redis understands. In order, the lines mean:
+#   1. Remember this event ID (NX = only if new). Already known? Stop, answer 0.
+#   2. Read the event's time (at) and the oldest time we still accept (mark).
+#   3. Too old? Count it as late and answer 2.
+#   4. Otherwise add 1 to "ok" or "fail" of that minute, and let the count expire after a day.
+#   5. Move the mark forward, never back, and answer 1.
 APPLY = """
 if not redis.call('SET', KEYS[1], '1', 'NX', 'EX', ARGV[4]) then return 0 end
 local at = tonumber(ARGV[2])
@@ -34,6 +40,7 @@ return 1
 
 
 def client(url=None):  # Connects to Redis. Short timeouts, so a dead Redis fails fast.
+    # Give up after two seconds, so a dead Redis cannot block us.
     return redis.Redis.from_url(url or URL, decode_responses=True, socket_timeout=2, socket_connect_timeout=2)
 
 
@@ -50,5 +57,5 @@ def all_health(r):  # Every minute bucket: {(gateway, method, minute): (ok, fail
     for key in r.scan_iter("health:*", count=500):  # SCAN does not block Redis, unlike KEYS.
         _, gateway, method, minute = key.split(":")  # Parse the key name.
         h = r.hgetall(key)  # Its counts.
-        out[(gateway, method, int(minute))] = (int(h.get("ok", 0)), int(h.get("fail", 0)))
-    return out
+        out[(gateway, method, int(minute))] = (int(h.get("ok", 0)), int(h.get("fail", 0)))  # Text -> numbers.
+    return out  # All counts.

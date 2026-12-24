@@ -74,7 +74,7 @@ def drive(pool, http, payment_id, clock=utc_now):  # Runs attempts until the pay
         crash_if("after_gateway")  # Crash test point: money may have moved, but we have not saved the result.
         details, target = reply or {}, classify(reply)  # Reply details and their safe meaning.
         obs.ATTEMPTS.labels(chosen, target).inc()  # Gateway health for dashboards.
-        obs.log("gateway.attempt", payment_id=payment_id, attempt_id=attempt_id, gateway=chosen, result=target, code=details.get("code"))
+        obs.log("gateway.attempt", payment_id=payment_id, attempt_id=attempt_id, gateway=chosen, result=target, code=details.get("code"))  # One line for the log.
         with pool.connection() as conn:  # Save the result.
             state = apply_result(conn, attempt_id, target, clock(), details.get("code"), bool(details.get("customer_prompted")))  # One shared rule path.
         healthy = health_signal(target, details.get("code"))  # What this says about the gateway.
@@ -94,6 +94,7 @@ def create(pool, http, merchant_id, key, request, clock=utc_now):  # The complet
         if not won:  # Another request already owns this key.
             row = conn.execute("SELECT request_hash, payment_id, response_code, response_body FROM idempotency_keys WHERE merchant_id = %s AND key = %s", (merchant_id, key)).fetchone()  # Read it.
             return existing_request(row, request_hash)  # Never start a second payment.
+        # Save the payment.
         conn.execute("INSERT INTO payments (id, merchant_id, amount_paise, method, network, instrument_token, bank_code, state, deadline_at, created_at, updated_at) VALUES (%s, %s, %s, %s, %s, %s, %s, 'CREATED', %s, %s, %s)", (payment_id, merchant_id, request["amount_paise"], request["method"], request["network"], request["instrument_token"], request["bank"], now + PAYMENT_DEADLINE, now, now))
         outbox.add(conn, "payment.created", payment_id, None, {"amount_paise": request["amount_paise"], "method": request["method"], "bank": request["bank"]}, now)  # Event in TX1.
         conn.execute("UPDATE idempotency_keys SET payment_id = %s WHERE merchant_id = %s AND key = %s", (payment_id, merchant_id, key))  # Link them.

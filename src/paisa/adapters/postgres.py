@@ -28,19 +28,19 @@ SERVER_OPTIONS = f"-p {PORT} -c listen_addresses=127.0.0.1 -c shared_buffers=64M
 
 def url(database="paisa"):  # Builds the connection address.
     if EXTERNAL:  # CI: someone else runs the server.
-        return EXTERNAL.format(database=database)
+        return EXTERNAL.format(database=database)  # Fill in the database name.
     return f"postgresql://paisa:{PASSWORD.read_text().strip()}@127.0.0.1:{PORT}/{database}"  # Uses the local password.
 
 
 def running():  # Is the server up?
     if EXTERNAL:  # Not ours to check.
-        return True
+        return True  # It answers.
     return DATA.exists() and subprocess.run([BIN / "pg_ctl", "status", "-D", DATA], stdout=subprocess.DEVNULL).returncode == 0  # 0 means running.
 
 
 def start():  # Starts Postgres. Returns True only if this call started it.
     if EXTERNAL:  # Already running elsewhere.
-        return False
+        return False  # It does not answer.
     if running():  # Nothing to do.
         return False  # Someone else owns this running server.
     first_run = not DATA.exists()  # A new database folder must be initialised.
@@ -57,7 +57,7 @@ def start():  # Starts Postgres. Returns True only if this call started it.
 
 def stop():  # Stops Postgres cleanly, which also frees its memory.
     if EXTERNAL:  # Never stop someone else's server.
-        return
+        return  # Nothing to do.
     if running():  # Only if it is up.
         subprocess.run([BIN / "pg_ctl", "stop", "-w", "-m", "fast", "-D", DATA], check=True, stdout=subprocess.DEVNULL)  # Fast = finish safely without waiting for clients.
 

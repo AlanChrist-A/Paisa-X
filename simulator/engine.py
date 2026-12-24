@@ -19,8 +19,8 @@ from pathlib import Path  # Builds file paths that work on any operating system.
 
 HERE = Path(__file__).parent  # The folder containing this file.
 FAULT_KINDS = {  # Every fault the simulator understands.
-    "outage", "brownout", "decay", "flap", "timeout_after_charge", "timeout_in_flight", "void_bug",
-    "webhook_lost", "webhook_duplicate", "webhook_late", "webhook_reorder", "overload",
+    "outage", "brownout", "decay", "flap", "timeout_after_charge", "timeout_in_flight", "void_bug",  # The gateway itself is ill, or its replies are lost.
+    "webhook_lost", "webhook_duplicate", "webhook_late", "webhook_reorder", "overload",  # The messages are lost, doubled, late or mixed up.
 }
 
 
@@ -81,7 +81,7 @@ class Fault:  # One planned failure.
         return in_scope and matches and not up_phase  # All conditions must hold.
 
 
-@dataclass
+@dataclass  # Python writes __init__ for us.
 class Attempt:  # What a gateway remembers about one payment attempt.
     id: str  # Attempt ID, which is also the gateway's idempotency key.
     gateway: str  # The gateway handling it.
@@ -138,7 +138,7 @@ class GatewaySim:  # All 5 simulated gateways plus the hidden truth about money.
         health = self.catalog["gateways"][gateway]["success"][payment["method"]]  # Normal chance.
         for f in self._match("decay", gateway, now, payment):  # Gradual decline.
             health *= 1 - (1 - f.value) * (now - f.start_ms) / (f.end_ms - f.start_ms)  # Worse as time passes.
-        return health
+        return health  # Its health right now.
 
     def _process(self, a, now):  # The gateway has received the request, so decide what will happen.
         cfg, method = self.catalog["gateways"][a.gateway], self.catalog["methods"][a.payment["method"]]  # Settings.
@@ -189,7 +189,7 @@ class GatewaySim:  # All 5 simulated gateways plus the hidden truth about money.
             return {"attempt_id": attempt_id, "result": a.state if a else "NOT_FOUND"}  # Nothing to do.
         elif action == "hold":  # Cancel the planned answer, so only the person decides.
             a.outcome = None  # The planned _finish event now does nothing.
-        else:
+        else:  # In all other cases:
             a.outcome = "SUCCEEDED" if action == "approve" else "DECLINED"  # The person's choice.
             self._finish(a, now)  # Apply it right away. Approval moves the money.
         return {"attempt_id": attempt_id, "result": a.state}  # Report the state.
@@ -204,8 +204,9 @@ class GatewaySim:  # All 5 simulated gateways plus the hidden truth about money.
         result = "TIMEOUT" if a.state == "IN_FLIGHT" else a.state  # Callers cannot see "in flight".
         return {"attempt_id": a.id, "result": result, "processed": a.state != "FAILED", "customer_prompted": a.prompted, "latency_ms": a.latency_ms}  # processed=False promises no money moved.
 
-    @staticmethod
+    @staticmethod  # A function that needs no object.
     def _refused(attempt_id, result, code):  # A safe rejection: the gateway did not accept the request.
+        # The answer of a gateway that did nothing.
         return {"attempt_id": attempt_id, "result": result, "code": code, "processed": False, "customer_prompted": False, "latency_ms": 0}
 
     def _supports(self, gateway, p):  # Can this gateway handle this payment?

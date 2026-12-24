@@ -31,7 +31,7 @@ def world(*faults, seed=1, decline=0.0):  # Builds a predictable world: everythi
 
 
 def payment(number=1, bank="BANK_A", method="UPI"):  # Builds one fake payment.
-    return {"payment_id": f"p{number}", "amount_paise": 10_000, "method": method, "bank": bank, "network": None}
+    return {"payment_id": f"p{number}", "amount_paise": 10_000, "method": method, "bank": bank, "network": None}  # A payment for the tests.
 
 
 def final(sim, attempt="a1", gateway="alpha"):  # Reads an attempt's final state after all events finish.
@@ -67,7 +67,7 @@ def test_pay_is_idempotent_and_charges_once():  # A retry with the same ID must 
 def test_customer_decline_is_shared_across_gateways():  # Common random numbers keep comparisons fair.
     sim = world(decline=0.5)  # Half of customers lack funds, for example.
     for number in range(50):  # Try 50 payments on two gateways.
-        sim.pay("alpha", f"a{number}", payment(number), 0), sim.pay("bravo", f"b{number}", payment(number), 0)
+        sim.pay("alpha", f"a{number}", payment(number), 0), sim.pay("bravo", f"b{number}", payment(number), 0)  # The same payment at two gateways.
         assert final(sim, f"a{number}", "alpha") == final(sim, f"b{number}", "bravo")  # Same customer result.
 
 
@@ -86,7 +86,7 @@ def test_partial_outage_hits_only_one_bank():  # A gateway can fail for one bank
 def test_brownout_slows_but_does_not_fail():  # Slow is different from broken.
     normal = world().pay("alpha", "a1", payment(), 10)  # Normal latency.
     slow = world(Fault("brownout", "alpha", 0, 1_000, value=5)).pay("alpha", "a1", payment(), 10)  # Slowed.
-    assert slow["result"] == "AWAITING_CUSTOMER" and slow["latency_ms"] == pytest.approx(normal["latency_ms"] * 5, abs=5)
+    assert slow["result"] == "AWAITING_CUSTOMER" and slow["latency_ms"] == pytest.approx(normal["latency_ms"] * 5, abs=5)  # It still works, but five times slower.
 
 
 def test_slow_decay_gets_worse_over_time():  # Gradual failure is hard to notice.
@@ -135,7 +135,7 @@ def test_void_bug_causes_late_success():  # Simulates a misbehaving gateway.
     assert final(sim) == "SUCCEEDED"  # But it charges anyway, so Phase 3 must reverse it.
 
 
-@pytest.mark.parametrize("kind", ["webhook_lost", "webhook_duplicate", "webhook_late", "webhook_reorder"])
+@pytest.mark.parametrize("kind", ["webhook_lost", "webhook_duplicate", "webhook_late", "webhook_reorder"])  # The same test once for each kind of failure.
 def test_webhook_faults(kind):  # Webhooks can be lost, repeated, late or out of order.
     sim = world(Fault(kind, "alpha", 0, END))  # Apply one webhook fault.
     sim.pay("alpha", "a1", payment(), 0)  # Start a payment.
@@ -143,7 +143,7 @@ def test_webhook_faults(kind):  # Webhooks can be lost, repeated, late or out of
     hooks = early + sim.due_webhooks(END)  # Everything delivered.
     statuses = [hook["status"] for hook in hooks]  # Keep the order of statuses.
     if kind == "webhook_lost": assert hooks == []  # Nothing arrives.
-    if kind == "webhook_duplicate": assert statuses == ["PENDING", "PENDING", "SUCCEEDED", "SUCCEEDED"] and hooks[0] == hooks[1]
+    if kind == "webhook_duplicate": assert statuses == ["PENDING", "PENDING", "SUCCEEDED", "SUCCEEDED"] and hooks[0] == hooks[1]  # Everything arrives twice.
     if kind == "webhook_late": assert early == [] and statuses == ["PENDING", "SUCCEEDED"]  # Late, but still arrives.
     if kind == "webhook_reorder": assert statuses == ["SUCCEEDED", "PENDING"]  # Final arrives before pending.
 
@@ -165,10 +165,10 @@ def test_reversal_is_idempotent():  # Retrying a refund must not refund twice.
 
 def test_scenarios_cover_every_fault_and_locked_set_is_guarded():  # Tuning and test sets stay separate.
     for group, unlock in (("tuning", False), ("locked", True)):  # Validate both files.
-        kinds = {fault.kind for faults in load_scenarios(group, unlock=unlock).values() for fault in faults}
+        kinds = {fault.kind for faults in load_scenarios(group, unlock=unlock).values() for fault in faults}  # Every kind of failure in these scenarios.
         assert kinds == FAULT_KINDS  # Every fault type must appear.
     with pytest.raises(PermissionError):  # The locked set must not open by accident.
-        load_scenarios("locked")
+        load_scenarios("locked")  # Without permission this must fail.
 
 
 def test_webhook_signature_and_delivery():  # A receiver must be able to verify each webhook.
@@ -183,8 +183,8 @@ def test_webhook_signature_and_delivery():  # A receiver must be able to verify 
             await deliver_once(sim, 1_000, client, "http://paisa/webhook", "test-secret")  # Deliver due events.
     asyncio.run(send())  # Run it.
     timestamp = seen[0].headers["X-Sim-Timestamp"]  # Timestamp that was signed.
-    expected = hmac.new(b"test-secret", timestamp.encode() + b"." + seen[0].content, hashlib.sha256).hexdigest()
-    assert seen[0].headers["X-Sim-Signature"] == expected == sign("test-secret", timestamp, seen[0].content)
+    expected = hmac.new(b"test-secret", timestamp.encode() + b"." + seen[0].content, hashlib.sha256).hexdigest()  # The signature we expect, calculated by hand.
+    assert seen[0].headers["X-Sim-Signature"] == expected == sign("test-secret", timestamp, seen[0].content)  # Both ways give the same signature.
 
 
 def test_http_api_flow():  # Check that the web layer correctly exposes the engine.
@@ -196,8 +196,8 @@ def test_http_api_flow():  # Check that the web layer correctly exposes the engi
     assert client.post("/sim/alpha/void/a1").status_code == 200  # Void endpoint works.
     assert client.post("/sim/alpha/reverse/a1").status_code == 200  # Reverse endpoint works.
     assert client.post("/sim/nope/pay", json=body, params={"attempt_id": "x"}).status_code == 404  # Unknown gateway.
-    assert client.post("/sim/alpha/pay", json={**body, "amount_paise": -1}, params={"attempt_id": "b"}).status_code == 422
+    assert client.post("/sim/alpha/pay", json={**body, "amount_paise": -1}, params={"attempt_id": "b"}).status_code == 422  # A wrong amount is refused.
     fault = {"kind": "outage", "gateway": "alpha", "duration_ms": 1_000}  # Inject an outage over HTTP.
     assert client.post("/sim/admin/faults", json=fault).status_code == 200  # Fault accepted.
-    assert client.post("/sim/alpha/pay", json={**body, "payment_id": "p2"}, params={"attempt_id": "a2"}).status_code == 503
+    assert client.post("/sim/alpha/pay", json={**body, "payment_id": "p2"}, params={"attempt_id": "a2"}).status_code == 503  # The gateway is down: 503.
     assert "net_paise" in client.get("/sim/admin/truth").json()  # The audit can read the truth.

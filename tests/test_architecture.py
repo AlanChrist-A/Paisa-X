@@ -11,6 +11,6 @@ CORE = Path(__file__).resolve().parents[1] / "src" / "paisa" / "core"  # The pur
 FORBIDDEN = re.compile(r"^\s*(from|import)\s+(paisa\.(?!core\b)\w+|simulator|experiments)", re.M)  # Any other layer.
 
 
-def test_core_imports_only_core():
-    broken = {f.name: FORBIDDEN.findall(f.read_text("utf-8")) for f in CORE.rglob("*.py")}
+def test_core_imports_only_core():  # The test.
+    broken = {f.name: FORBIDDEN.findall(f.read_text("utf-8")) for f in CORE.rglob("*.py")}  # Files that import something forbidden.
     assert not {name: hits for name, hits in broken.items() if hits}  # Shows the offending files if any.

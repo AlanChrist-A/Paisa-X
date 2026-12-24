@@ -3,14 +3,14 @@
 # START: docker compose up -d      STOP (frees RAM): docker compose down
 # CAREFUL: one broker means no copies of data. Production uses at least 3 brokers.
 
-services:
+services:  # One entry per container.
   kafka:
     image: apache/kafka:4.1.1  # Official Apache image, pinned so every run is the same.
     container_name: paisa-kafka  # Fixed name, so drills can stop and restart it.
-    ports:
+    ports:  # Computer side : container side.
       - "127.0.0.1:9092:9092"  # CAREFUL: only this laptop can connect, not the network.
     mem_limit: 800m  # Hard RAM cap for the whole container.
-    environment:
+    environment:  # Settings.
       KAFKA_HEAP_OPTS: "-Xmx512m -Xms512m"  # Java memory for Kafka itself.
       KAFKA_NODE_ID: 1  # This broker's ID.
       KAFKA_PROCESS_ROLES: broker,controller  # KRaft mode: one process stores data AND manages the cluster, so no ZooKeeper.
@@ -29,7 +29,7 @@ services:
   redis:
     image: redis:7.4-alpine  # Official image, pinned.
     container_name: paisa-redis  # Fixed name, so drills can find it.
-    ports:
+    ports:  # Computer side : container side.
       - "127.0.0.1:6379:6379"  # CAREFUL: only this laptop can connect.
     mem_limit: 64m  # Hard RAM cap for the container.
     # 48 MB for data. "noeviction" refuses writes when full instead of silently deleting features.
@@ -39,28 +39,28 @@ services:
   # --- Phase 9: monitoring. Prometheus collects numbers; Grafana draws them. ---
   prometheus:
     image: prom/prometheus:v3.1.0  # Official image, pinned.
-    container_name: paisa-prometheus
-    ports:
+    container_name: paisa-prometheus  # Fixed name.
+    ports:  # Computer side : container side.
       - "127.0.0.1:9090:9090"  # CAREFUL: only this laptop can connect.
     mem_limit: 150m  # Hard RAM cap.
     extra_hosts:
       - "host.docker.internal:host-gateway"  # Lets Linux reach the apps on the host too (Docker Desktop has it already).
-    volumes:
+    volumes:  # Files from this folder. ro = read only.
       - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro  # What to scrape.
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=2d"]  # Keep 2 days only.
 
   grafana:
     image: grafana/grafana:11.4.0  # Official image, pinned.
-    container_name: paisa-grafana
-    ports:
+    container_name: paisa-grafana  # Fixed name.
+    ports:  # Computer side : container side.
       - "127.0.0.1:3000:3000"  # Open http://127.0.0.1:3000 in a browser.
     mem_limit: 200m  # Hard RAM cap.
-    environment:
+    environment:  # Settings.
       GF_AUTH_ANONYMOUS_ENABLED: "true"  # View dashboards without logging in (local only).
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer  # Anonymous users can look, not change.
       GF_AUTH_DISABLE_LOGIN_FORM: "true"  # CAREFUL: closes the default admin/admin login. Dashboards come from files, so nobody needs it.
       GF_ANALYTICS_REPORTING_ENABLED: "false"  # No usage data sent out.
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/paisa.json  # Opens straight on our dashboard.
-    volumes:
+    volumes:  # Files from this folder. ro = read only.
       - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro  # Data source and dashboard list, set up automatically.
       - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro  # The dashboard itself.

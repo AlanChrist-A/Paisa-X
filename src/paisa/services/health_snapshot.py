@@ -22,7 +22,7 @@ def rates(r, now_seconds):  # {(gateway, method): (ok, total)} over the recent w
         if minute >= start:  # Recent enough.
             old_ok, old_total = out.get((gateway, method), (0, 0))  # Running totals.
             out[(gateway, method)] = (old_ok + ok, old_total + ok + fail)  # Add this minute.
-    return out
+    return out  # All success rates.
 
 
 def start(router, r, clock):  # Starts the background refresh. Returns an Event that stops it.
@@ -31,12 +31,12 @@ def start(router, r, clock):  # Starts the background refresh. Returns an Event 
     def loop():  # Runs until stopped.
         last_good = time.monotonic()  # When Redis last answered.
         while not stop.wait(EVERY):  # Sleep, then refresh.
-            try:
+            try:  # Redis may be down.
                 router.shared = rates(r, clock().timestamp())  # Replace the whole dictionary at once.
-                last_good = time.monotonic()
+                last_good = time.monotonic()  # Remember when it last worked.
             except Exception:  # Redis is down or slow. Payments are unaffected.
                 if time.monotonic() - last_good > STALE:  # Old numbers could mislead routing.
                     router.shared = {}  # The router falls back to its own local results.
 
     threading.Thread(target=loop, daemon=True, name="health-snapshot").start()  # Daemon: never blocks shutdown.
-    return stop
+    return stop  # The caller uses this to stop the thread.

@@ -1,157 +1,669 @@
 /* WHAT: the look of the Control Room. The 3D town fills the window, and everything here lies on top of it.
    SAFE TO CHANGE: the colours in :root. The 3D scene has the same ones in hall/kit.ts.
    ORDER: colours, basics, shell, menu, scroll story, signs, controls, shared pieces, one block per page, phones. */
-:root {
-  --field: #cfd2cf; --panel: #f6f7f5; --raise: #e5e8e5; --line: #d0d5d1; --edge: #7c8581; --ink: #171b1a; --soft: #525a57;
-  --act: #ffc400; --plate: #1b2021; --plate-2: #2f3637; --plate-soft: #b9c1be; /* Safety yellow, and the charcoal of the bar and the signs. */
-  --paid: #17a67f; --move: #cf9c60; --wait: #ffc400; --fail: #dd3a2a; --bad: #b3261a; --doubt: #c9379a; --good: #0c7a5b;
-  --s1: #00846f; --s2: #d9601a; --s3: #8a3f7c; /* The three routers: checked for colour blindness as a set. */
-  --dock: 27rem; --out: cubic-bezier(.16, 1, .3, 1);
-  color-scheme: light;
+:root { /* Colours and sizes with a name. Use one with var(--name). rem = a multiple of the normal text size. */
+  --field: #cfd2cf; /* The sky and the empty page. */
+  --panel: #f6f7f5; /* Panels. */
+  --raise: #e5e8e5; /* Fields and quiet boxes on a panel. */
+  --line: #d0d5d1; /* Thin lines between rows. */
+  --edge: #7c8581; /* Borders of buttons and fields. */
+  --ink: #171b1a; /* Normal text. */
+  --soft: #525a57; /* Less important text. */
+  --act: #ffc400; /* The main colour. */
+  --plate: #1b2021; /* Dark background of the menu and signs. */
+  --plate-2: #2f3637; /* The same, a little lighter. */
+  --plate-soft: #b9c1be; /* Text on it. */
+  /* Safety yellow, and the charcoal of the bar and the signs. */
+  --paid: #17a67f; /* Paid. */
+  --move: #cf9c60; /* On its way. */
+  --wait: #ffc400; /* Waiting for the customer. */
+  --fail: #dd3a2a; /* Failed. */
+  --bad: #b3261a; /* Errors, dark enough to read. */
+  --doubt: #c9379a; /* Nobody knows the result. */
+  --good: #0c7a5b; /* All fine, dark enough to read. */
+  --s1: #00846f; /* Static. */
+  --s2: #d9601a; /* Rolling. */
+  --s3: #8a3f7c; /* Thompson. */
+  /* The three routers: checked for colour blindness as a set. */
+  --dock: 27rem; /* Width of the panel. */
+  --out: cubic-bezier(.16, 1, .3, 1); /* How movements slow down: fast start, soft end. */
+  color-scheme: light; /* Browser parts such as scrollbars use light colours. */
+  /* Size, line height and typeface. The later names are used if the first is missing. */
   font: 1.0625rem/1.5 "Anek Latin Variable", "Segoe UI", system-ui, sans-serif;
-  background: var(--field); color: var(--ink); accent-color: var(--ink); caret-color: var(--ink); scrollbar-color: #a3aba7 transparent;
+  background: var(--field); /* Page background. */
+  color: var(--ink); /* Text colour. */
+  accent-color: var(--ink); /* Ticks and radio buttons. */
+  caret-color: var(--ink); /* The blinking cursor in a field. */
+  scrollbar-color: #a3aba7 transparent; /* Scrollbar. */
 }
-* { box-sizing: border-box; }
-body, p, dl, dd, ol, ul, figure, fieldset, h1, h2, h3 { margin: 0; padding: 0; }
-body { -webkit-text-size-adjust: 100%; }
-ul, ol { list-style: none; }
-::selection { background: var(--act); color: var(--ink); }
-h1 { font-size: 2.5rem; font-weight: 720; font-stretch: 78%; line-height: 1.02; letter-spacing: -.01em; text-wrap: balance; }
-h2 { margin: 2.5rem 0 .75rem; font-size: 1.375rem; font-weight: 680; font-stretch: 85%; line-height: 1.2; }
-h3 { font-size: 1.125rem; font-weight: 660; line-height: 1.3; }
-b { font-weight: 660; }
-small { display: block; color: var(--soft); font-size: .875rem; line-height: 1.3; }
-a { color: var(--ink); text-decoration-color: #d9a400; text-underline-offset: .2em; text-decoration-thickness: 2px; } a:hover { text-decoration-thickness: 3px; }
-code { font: .8125em/1.4 "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
-.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+* { box-sizing: border-box; } /* Sizes include padding and border. */
+body, p, dl, dd, ol, ul, figure, fieldset, h1, h2, h3 { margin: 0; padding: 0; } /* Remove the browser's own gaps. */
+body { -webkit-text-size-adjust: 100%; } /* Phones must not enlarge text by themselves. */
+ul, ol { list-style: none; } /* No dots or numbers in front of lists. */
+::selection { background: var(--act); color: var(--ink); } /* Marked text. */
+h1 { /* The title of a page. */
+  font-size: 2.5rem; font-weight: 720; font-stretch: 78%; line-height: 1.02; letter-spacing: -.01em;
+  text-wrap: balance;
+}
+h2 { /* A section. */
+  margin: 2.5rem 0 .75rem; font-size: 1.375rem; font-weight: 680; font-stretch: 85%;
+  line-height: 1.2;
+}
+h3 { font-size: 1.125rem; font-weight: 660; line-height: 1.3; } /* A smaller heading. */
+b { font-weight: 660; } /* Bold text. */
+small { display: block; color: var(--soft); font-size: .875rem; line-height: 1.3; } /* Small text on its own line. */
+a { /* Links have a yellow line. */
+  color: var(--ink); text-decoration-color: #d9a400; text-underline-offset: .2em;
+  text-decoration-thickness: 2px;
+}
+a:hover { text-decoration-thickness: 3px; } /* A thicker line under the pointer. */
+code { font: .8125em/1.4 "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; } /* Codes and IDs: every letter has the same width. */
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* Invisible, but read aloud by screen readers. */
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; } /* A clear frame for people who use the keyboard. */
 
 /* The shell: scene, name, panel, messages. */
-.stage { position: fixed; inset: 0; overflow: hidden; } .stage canvas { display: block; cursor: grab; touch-action: none; } .stage canvas:active { cursor: grabbing; }
-.icon { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.brand { position: fixed; z-index: 3; top: 1.25rem; left: 1.5rem; display: flex; align-items: center; gap: .625rem; padding: .4rem .9rem .45rem .7rem; border-radius: 10px; background: var(--panel); color: var(--ink); font-size: 1.5rem; font-weight: 740; font-stretch: 78%; line-height: 1; text-decoration: none; }
-.brand small { margin-top: .125rem; font-size: .75rem; font-weight: 500; font-stretch: 100%; line-height: 1; } .brand svg { width: 2rem; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; }
-.dock { position: fixed; z-index: 2; inset: 0 0 0 auto; width: var(--dock); padding: 2rem 2rem 3rem; overflow: hidden auto; background: var(--panel); transition: translate .6s var(--out), visibility .6s; outline: 0; }
-.wide .dock { translate: 100%; visibility: hidden; }
-.toggle { position: fixed; z-index: 2; top: calc(50% - 2rem); right: var(--dock); width: 1.75rem; height: 4rem; padding: 0; border: 0; border-radius: 10px 0 0 10px; background: var(--panel); transition: right .6s var(--out), background .2s; } .wide .toggle { right: 0; } .wide .toggle .icon { rotate: 180deg; } .toggle:active:enabled { scale: none; }
-.page { animation: arrive .55s var(--out); } @keyframes arrive { from { translate: 2.5rem 0; opacity: .2; } }
-.loading { position: fixed; inset: auto auto 6rem 1.5rem; } .loading p { margin-top: .5rem; }
-.over { position: fixed; z-index: 1; inset: 1.25rem var(--dock) 6rem 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1.25rem; padding: 0 1.5rem; pointer-events: none; transition: right .6s var(--out); } .over > * { pointer-events: auto; } .wide .over { right: 0; }
-.status { align-self: flex-end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; min-height: 3rem; padding-left: 13rem; pointer-events: none; } .status > * { pointer-events: auto; }
-.alarm { display: flex; align-items: center; gap: .75rem; padding: .25rem .375rem .25rem 1rem; border-radius: 10px; background: var(--bad); line-height: 1.2; } .alarm a { color: #fff; text-decoration-color: rgb(255 255 255 / .5); } .alarm button { min-height: 2.25rem; border-color: transparent; background: #fff; white-space: nowrap; }
-.dock, .tour, .say, .alarm, .status .main, nav, #more { box-shadow: 0 6px 28px rgb(23 27 26 / .16); }
-.tour { width: min(23rem, 100%); padding: 1.25rem 1.375rem 1.375rem; border-radius: 12px; background: var(--panel); animation: rise .5s var(--out); } .tour h2 { margin: .125rem 0 .5rem; font-size: 1.75rem; } .tour p:first-child { color: var(--soft); font-size: .9375rem; } .tour div { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.125rem; }
-@keyframes rise { from { translate: 0 1.25rem; opacity: 0; } }
-.say { margin-top: auto; max-width: 30rem; padding: .875rem 1.25rem 1rem; border-radius: 12px; background: var(--panel); } .say b { display: block; color: var(--soft); font-variant-numeric: tabular-nums; } .say span { display: block; font-size: 1.375rem; font-weight: 600; font-stretch: 88%; line-height: 1.25; text-wrap: balance; } .say a { display: inline-block; margin-top: .375rem; font-size: .9375rem; }
+.stage { position: fixed; inset: 0; overflow: hidden; } /* The 3D picture fills the window. */
+.stage canvas { display: block; cursor: grab; touch-action: none; } /* The hand shows that it can be dragged. */
+.stage canvas:active { cursor: grabbing; } /* A closed hand while dragging. */
+.icon { /* Line drawings on buttons. */
+  flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.9;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.brand { /* The name at the top left. */
+  position: fixed; z-index: 3; top: 1.25rem; left: 1.5rem; display: flex; align-items: center;
+  gap: .625rem; padding: .4rem .9rem .45rem .7rem; border-radius: 10px; background: var(--panel);
+  color: var(--ink); font-size: 1.5rem; font-weight: 740; font-stretch: 78%; line-height: 1;
+  text-decoration: none;
+}
+.brand small { /* The words below the name. */
+  margin-top: .125rem; font-size: .75rem; font-weight: 500; font-stretch: 100%; line-height: 1;
+}
+.brand svg { /* The logo. */
+  width: 2rem; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round;
+}
+.dock { /* The panel on the right. It scrolls by itself. */
+  position: fixed; z-index: 2; inset: 0 0 0 auto; width: var(--dock); padding: 2rem 2rem 3rem;
+  overflow: hidden auto; background: var(--panel);
+  transition: translate .6s var(--out), visibility .6s; outline: 0;
+}
+.wide .dock { translate: 100%; visibility: hidden; } /* Hidden panel: pushed out to the right. */
+.toggle { /* The small handle that hides the panel. */
+  position: fixed; z-index: 2; top: calc(50% - 2rem); right: var(--dock); width: 1.75rem;
+  height: 4rem; padding: 0; border: 0; border-radius: 10px 0 0 10px; background: var(--panel);
+  transition: right .6s var(--out), background .2s;
+}
+.wide .toggle { right: 0; } /* Without the panel it sits at the edge. */
+.wide .toggle .icon { rotate: 180deg; } /* Its arrow points the other way. */
+.toggle:active:enabled { scale: none; } /* It does not shrink when pressed. */
+.page { animation: arrive .55s var(--out); } /* A new page slides in. */
+@keyframes arrive { from { translate: 2.5rem 0; opacity: .2; } } /* It starts a little to the right. */
+.loading { position: fixed; inset: auto auto 6rem 1.5rem; } /* Shown until the 3D town is ready. */
+.loading p { margin-top: .5rem; } /* Its text. */
+.over { /* Messages over the town. Clicks go through the empty space. */
+  position: fixed; z-index: 1; inset: 1.25rem var(--dock) 6rem 0; display: flex;
+  flex-direction: column; align-items: flex-start; gap: 1.25rem; padding: 0 1.5rem;
+  pointer-events: none; transition: right .6s var(--out);
+}
+.over > * { pointer-events: auto; } /* The messages themselves can be clicked. */
+.wide .over { right: 0; } /* More room without the panel. */
+.status { /* The row at the top right. */
+  align-self: flex-end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem;
+  min-height: 3rem; padding-left: 13rem; pointer-events: none;
+}
+.status > * { pointer-events: auto; } /* These can be clicked. */
+.alarm { /* The red box that lists what is broken. */
+  display: flex; align-items: center; gap: .75rem; padding: .25rem .375rem .25rem 1rem;
+  border-radius: 10px; background: var(--bad); line-height: 1.2;
+}
+.alarm a { color: #fff; text-decoration-color: rgb(255 255 255 / .5); } /* Its link is white. */
+.alarm button { /* Its button is white too. */
+  min-height: 2.25rem; border-color: transparent; background: #fff; white-space: nowrap;
+}
+.dock, .tour, .say, .alarm, .status .main, nav, #more { /* Floating boxes throw a soft shadow. */
+  box-shadow: 0 6px 28px rgb(23 27 26 / .16);
+}
+.tour { /* The box of the guided tour. */
+  width: min(23rem, 100%); padding: 1.25rem 1.375rem 1.375rem; border-radius: 12px;
+  background: var(--panel); animation: rise .5s var(--out);
+}
+.tour h2 { margin: .125rem 0 .5rem; font-size: 1.75rem; } /* Its title. */
+.tour p:first-child { color: var(--soft); font-size: .9375rem; } /* The step number above it. */
+.tour div { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.125rem; } /* Its buttons. */
+@keyframes rise { from { translate: 0 1.25rem; opacity: 0; } } /* Boxes rise a little when they appear. */
+.say { /* The box that explains the followed payment. */
+  margin-top: auto; max-width: 30rem; padding: .875rem 1.25rem 1rem; border-radius: 12px;
+  background: var(--panel);
+}
+/* The payment. tabular-nums = all digits have the same width, so numbers do not jump. */
+.say b { display: block; color: var(--soft); font-variant-numeric: tabular-nums; }
+.say span { /* What happens to it now. */
+  display: block; font-size: 1.375rem; font-weight: 600; font-stretch: 88%; line-height: 1.25;
+  text-wrap: balance;
+}
+.say a { display: inline-block; margin-top: .375rem; font-size: .9375rem; } /* The link to its story. */
 
 /* The menu: four screens, and the rest behind "More". */
-nav { position: fixed; z-index: 3; bottom: 1.25rem; left: calc((100vw - var(--dock)) / 2); translate: -50%; display: flex; gap: .25rem; padding: .375rem; border-radius: 14px; background: var(--plate); transition: left .6s var(--out); } .wide nav { left: 50vw; }
-nav a, nav button { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 1.125rem; border: 0; border-radius: 9px; color: var(--plate-soft); font-weight: 560; white-space: nowrap; text-decoration: none; transition: background .2s, color .2s; } nav a:hover, nav button:hover:enabled { color: #fff; background: var(--plate-2); } nav :focus-visible { outline-color: var(--act); }
-nav a[aria-current], nav a[aria-current]:hover { background: var(--act); color: var(--ink); font-weight: 660; } nav button.here { color: #fff; background: var(--plate-2); }
-#more { inset: auto auto 5.25rem calc((100vw - var(--dock)) / 2 + 3.5rem); width: 14rem; margin: 0; padding: .375rem; border: 0; border-radius: 14px; background: var(--plate); } .wide #more { left: calc(50vw + 3.5rem); } #more:popover-open { display: grid; gap: .125rem; animation: rise .3s var(--out); }
+nav { /* The dark bar at the bottom. */
+  position: fixed; z-index: 3; bottom: 1.25rem; left: calc((100vw - var(--dock)) / 2);
+  translate: -50%; display: flex; gap: .25rem; padding: .375rem; border-radius: 14px;
+  background: var(--plate); transition: left .6s var(--out);
+}
+.wide nav { left: 50vw; } /* Without the panel it sits in the middle of the window. */
+nav a, nav button { /* One entry of the menu. */
+  display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 1.125rem;
+  border: 0; border-radius: 9px; color: var(--plate-soft); font-weight: 560; white-space: nowrap;
+  text-decoration: none; transition: background .2s, color .2s;
+}
+nav a:hover, nav button:hover:enabled { color: #fff; background: var(--plate-2); } /* Under the pointer. */
+nav :focus-visible { outline-color: var(--act); } /* The keyboard frame is yellow, because the bar is dark. */
+nav a[aria-current], nav a[aria-current]:hover { /* The open page is yellow. */
+  background: var(--act); color: var(--ink); font-weight: 660;
+}
+nav button.here { color: #fff; background: var(--plate-2); } /* The open page is behind "More". */
+#more { /* The menu that opens above "More". */
+  inset: auto auto 5.25rem calc((100vw - var(--dock)) / 2 + 3.5rem); width: 14rem; margin: 0;
+  padding: .375rem; border: 0; border-radius: 14px; background: var(--plate);
+}
+.wide #more { left: calc(50vw + 3.5rem); } /* It follows the bar. */
+#more:popover-open { display: grid; gap: .125rem; animation: rise .3s var(--out); } /* popover-open = the browser shows it now. */
 
 /* The scroll story: the scene stays, the texts pass by. */
-.telling .stage { height: 100lvh; pointer-events: none; }
-.tale { position: relative; z-index: 1; }
-.talk { position: fixed; top: 50svh; left: clamp(1.5rem, 5vw, 6rem); width: min(35rem, 42vw); translate: 0 calc(-50% + 1.5rem); opacity: 0; visibility: hidden; transition: opacity .4s, translate .6s var(--out), visibility .4s; } .talk.on { opacity: 1; visibility: visible; translate: 0 -50%; }
-.talk h1, .talk h2, .caption p { color: #fff; font-weight: 800; font-stretch: 82%; line-height: 1; letter-spacing: 0; text-wrap: balance; -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; } /* White words with a dark edge can be read on every picture. */
-.talk h1, .talk h2 { margin: 0; font-size: clamp(2.75rem, 5vw, 5rem); }
-.talk > p:not(.acts) { margin-top: 1.25rem; padding: .875rem 1.125rem 1rem; border-radius: 12px; background: var(--panel); font-size: 1.1875rem; text-wrap: pretty; } .talk small { margin-top: 1rem; padding: .5rem .75rem; border-radius: 8px; background: var(--panel); color: var(--ink); width: fit-content; }
-.acts { display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 1rem; } .acts > * { min-height: 3rem; padding-inline: 1.25rem; font-size: 1.0625rem; } .acts > :not(.main), .remote > .button { background: var(--panel); border-color: transparent; }
-.caption { position: fixed; inset: auto 0 2rem; display: grid; justify-items: center; gap: 1.25rem; padding: 0 1.5rem; text-align: center; pointer-events: none; }
-.caption p { font-size: clamp(2.75rem, 5.6vw, 5.5rem); animation: pop .28s var(--out); } .caption .later { opacity: 0; } .caption .said { color: var(--act); } @keyframes pop { from { scale: .86; opacity: 0; } }
-.caption .huss { font-stretch: 100%; text-transform: uppercase; } .caption .huss span { display: none; } .caption .huss .said { display: inline-block; font-size: 1.7em; rotate: -4deg; animation: puff .24s var(--out); } @keyframes puff { from { scale: 1.3; } }
-.caption small { max-width: 44rem; padding: .625rem 1rem .6875rem; border-radius: 10px; background: var(--panel); color: var(--ink); font-size: 1.0625rem; line-height: 1.4; text-wrap: balance; box-shadow: 0 6px 28px rgb(23 27 26 / .16); animation: rise .5s var(--out); }
-.remote { position: fixed; z-index: 3; top: 1.25rem; right: 1.5rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .625rem; } .remote > * { min-height: 2.875rem; white-space: nowrap; box-shadow: 0 6px 28px rgb(23 27 26 / .16); } .remote span { align-self: center; padding: .5rem .75rem; border-radius: 8px; background: var(--panel); }
-.along { position: fixed; z-index: 4; top: 0; left: 0; width: 100%; height: 4px; background: var(--act); transform-origin: 0 0; transform: scaleX(var(--at, 0)); } /* How far the story is. */
+.telling .stage { height: 100lvh; pointer-events: none; } /* The town is as high as the window, and the wheel scrolls the page. */
+.tale { position: relative; z-index: 1; } /* The scroll story. */
+.talk { /* One text block at the left. It is hidden until its turn. */
+  position: fixed; top: 50svh; left: clamp(1.5rem, 5vw, 6rem); width: min(35rem, 42vw);
+  translate: 0 calc(-50% + 1.5rem); opacity: 0; visibility: hidden;
+  transition: opacity .4s, translate .6s var(--out), visibility .4s;
+}
+.talk.on { opacity: 1; visibility: visible; translate: 0 -50%; } /* It is its turn. */
+.talk h1, .talk h2, .caption p { /* Big words over the picture. */
+  color: #fff; font-weight: 800; font-stretch: 82%; line-height: 1; letter-spacing: 0;
+  text-wrap: balance; -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill;
+}
+/* White words with a dark edge can be read on every picture. */
+.talk h1, .talk h2 { margin: 0; font-size: clamp(2.75rem, 5vw, 5rem); } /* clamp = never smaller than the first value, never bigger than the last. */
+.talk > p:not(.acts) { /* The sentences below. */
+  margin-top: 1.25rem; padding: .875rem 1.125rem 1rem; border-radius: 12px;
+  background: var(--panel); font-size: 1.1875rem; text-wrap: pretty;
+}
+.talk small { /* The technical fact. */
+  margin-top: 1rem; padding: .5rem .75rem; border-radius: 8px; background: var(--panel);
+  color: var(--ink); width: fit-content;
+}
+.acts { display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 1rem; } /* A row of buttons. */
+.acts > * { min-height: 3rem; padding-inline: 1.25rem; font-size: 1.0625rem; } /* A little larger than normal buttons. */
+.acts > :not(.main), .remote > .button { background: var(--panel); border-color: transparent; } /* White, so they can be read on the picture. */
+.caption { /* The subtitles while the film plays. */
+  position: fixed; inset: auto 0 2rem; display: grid; justify-items: center; gap: 1.25rem;
+  padding: 0 1.5rem; text-align: center; pointer-events: none;
+}
+.caption p { font-size: clamp(2.75rem, 5.6vw, 5.5rem); animation: pop .28s var(--out); } /* One line of them. */
+.caption .later { opacity: 0; } /* A word that has not been spoken yet. */
+.caption .said { color: var(--act); } /* The word that is spoken now. */
+@keyframes pop { from { scale: .86; opacity: 0; } } /* Words grow a little when they appear. */
+.caption .huss { font-stretch: 100%; text-transform: uppercase; } /* The breaths are written in capitals. */
+.caption .huss span { display: none; } /* Only one of them is shown at a time. */
+.caption .huss .said { /* The breath now. */
+  display: inline-block; font-size: 1.7em; rotate: -4deg; animation: puff .24s var(--out);
+}
+@keyframes puff { from { scale: 1.3; } } /* It starts bigger. */
+.caption small { /* The fact below the subtitles. */
+  max-width: 44rem; padding: .625rem 1rem .6875rem; border-radius: 10px; background: var(--panel);
+  color: var(--ink); font-size: 1.0625rem; line-height: 1.4; text-wrap: balance;
+  box-shadow: 0 6px 28px rgb(23 27 26 / .16); animation: rise .5s var(--out);
+}
+.remote { /* Play, sound and skip, at the top right. */
+  position: fixed; z-index: 3; top: 1.25rem; right: 1.5rem; display: flex; flex-wrap: wrap;
+  justify-content: flex-end; gap: .625rem;
+}
+.remote > * { /* Each of these buttons. */
+  min-height: 2.875rem; white-space: nowrap; box-shadow: 0 6px 28px rgb(23 27 26 / .16);
+}
+.remote span { /* The time or a short message. */
+  align-self: center; padding: .5rem .75rem; border-radius: 8px; background: var(--panel);
+}
+.along { /* The yellow line at the top. */
+  position: fixed; z-index: 4; top: 0; left: 0; width: 100%; height: 4px; background: var(--act);
+  transform-origin: 0 0; transform: scaleX(var(--at, 0));
+}
+/* How far the story is. */
 
 /* Signs in the scene. */
-.sign { position: absolute; top: 0; left: 0; min-height: 0; padding: .25rem .625rem .3rem; border: 0; border-radius: 6px; background: var(--plate); color: #fff; font-size: .875rem; font-weight: 500; line-height: 1.2; white-space: nowrap; pointer-events: none; visibility: hidden; }
-.sign.gateway { display: grid; justify-items: start; gap: 0; text-align: left; pointer-events: auto; cursor: pointer; color: var(--plate-soft); } .sign.gateway b { color: #fff; font-size: 1.0625rem; font-stretch: 85%; } .sign.gateway:hover { background: var(--plate-2); }
-.sign.bad, .sign.bad:hover { background: var(--bad); color: #fff; } .sign.odd, .sign.odd:hover { background: #a02a7a; color: #fff; }
-.sign.star { background: var(--act); color: var(--ink); font-weight: 660; font-variant-numeric: tabular-nums; }
+.sign { /* A sign over a building. world.ts moves it. */
+  position: absolute; top: 0; left: 0; min-height: 0; padding: .25rem .625rem .3rem; border: 0;
+  border-radius: 6px; background: var(--plate); color: #fff; font-size: .875rem; font-weight: 500;
+  line-height: 1.2; white-space: nowrap; pointer-events: none; visibility: hidden;
+}
+.sign.gateway { /* A bank's sign is a button. */
+  display: grid; justify-items: start; gap: 0; text-align: left; pointer-events: auto;
+  cursor: pointer; color: var(--plate-soft);
+}
+.sign.gateway b { color: #fff; font-size: 1.0625rem; font-stretch: 85%; } /* The name of the bank. */
+.sign.gateway:hover { background: var(--plate-2); } /* Under the pointer. */
+.sign.bad, .sign.bad:hover { background: var(--bad); color: #fff; } /* Red: it is down or avoided. */
+.sign.odd, .sign.odd:hover { background: #a02a7a; color: #fff; } /* Pink: something is strange. */
+.sign.star { /* Yellow: the followed payment. */
+  background: var(--act); color: var(--ink); font-weight: 660; font-variant-numeric: tabular-nums;
+}
 
 /* Buttons and form fields. */
-button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem; padding: .3rem 1rem; border: 1px solid var(--edge); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-weight: 560; text-decoration: none; cursor: pointer; transition: background .2s, border-color .2s, scale .2s var(--out); }
-button:hover:enabled, .button:hover { background: var(--raise); border-color: var(--soft); } button:active:enabled { scale: .97; } button:disabled { opacity: .65; cursor: default; }
-.main:is(button, a) { border-color: transparent; background: var(--act); color: var(--ink); font-weight: 680; } .main:is(button, a):hover:not(:disabled) { background: #ffd23d; border-color: transparent; } 
-.big { width: 100%; min-height: 3.25rem; font-size: 1.1875rem; }
-fieldset { min-width: 0; border: 0; } legend { padding: 0; margin-bottom: .375rem; font-weight: 560; }
-.choices div { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px; background: var(--raise); } .choices button { min-height: 2.125rem; padding: .2rem .75rem; border: 0; border-radius: 7px; } .choices button:not([aria-pressed="true"]):hover:enabled { background: #d3d8d4; } .choices button[aria-pressed="true"], .choices button[aria-pressed="true"]:hover:enabled { background: var(--act); color: var(--ink); font-weight: 660; }
-form { display: grid; gap: 1.375rem; } form .note { margin: -.5rem 0 0; } form h2 { margin: 0; }
-label { display: grid; gap: .375rem; font-weight: 560; } label.inline { grid-template-columns: auto 1fr; align-items: center; gap: .75rem; margin-bottom: .75rem; }
-input:not([type="radio"], [type="checkbox"], [type="range"]), select { width: 100%; min-height: 2.75rem; padding: .4rem .75rem; border: 1px solid var(--edge); border-radius: 8px; background: var(--raise); color: var(--ink); font: inherit; }
-.choice { grid-template-columns: auto 1fr; gap: .75rem; padding: .4rem 0; font-weight: 400; cursor: pointer; } .choice input { width: 1.125rem; height: 1.125rem; margin: .2rem 0 0; } .choice b { display: block; } .choice span { color: var(--soft); line-height: 1.35; } .choice span b { color: var(--ink); }
+button, .button { /* Every button, and links that look like one. */
+  display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem;
+  padding: .3rem 1rem; border: 1px solid var(--edge); border-radius: 8px; background: transparent;
+  color: var(--ink); font: inherit; font-weight: 560; text-decoration: none; cursor: pointer;
+  transition: background .2s, border-color .2s, scale .2s var(--out);
+}
+button:hover:enabled, .button:hover { background: var(--raise); border-color: var(--soft); } /* Under the pointer. */
+button:active:enabled { scale: .97; } /* It shrinks a little when pressed. */
+button:disabled { opacity: .65; cursor: default; } /* It cannot be used now. */
+.main:is(button, a) { /* The most important button is yellow. */
+  border-color: transparent; background: var(--act); color: var(--ink); font-weight: 680;
+}
+.main:is(button, a):hover:not(:disabled) { background: #ffd23d; border-color: transparent; } /* The same under the pointer. */
+.big { width: 100%; min-height: 3.25rem; font-size: 1.1875rem; } /* A button as wide as the panel. */
+fieldset { min-width: 0; border: 0; } /* A group of fields has no frame. */
+legend { padding: 0; margin-bottom: .375rem; font-weight: 560; } /* The name of the group. */
+.choices div { /* A row of choices in a grey box. */
+  display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px;
+  background: var(--raise);
+}
+.choices button { min-height: 2.125rem; padding: .2rem .75rem; border: 0; border-radius: 7px; } /* One choice. */
+.choices button:not([aria-pressed="true"]):hover:enabled { background: #d3d8d4; } /* Under the pointer. */
+.choices button[aria-pressed="true"], .choices button[aria-pressed="true"]:hover:enabled { /* The chosen one. */
+  background: var(--act); color: var(--ink); font-weight: 660;
+}
+form { display: grid; gap: 1.375rem; } /* Space between the fields. */
+form .note { margin: -.5rem 0 0; } /* Hints sit closer to their field. */
+form h2 { margin: 0; } /* The gap comes from the form. */
+label { display: grid; gap: .375rem; font-weight: 560; } /* The name above its field. */
+label.inline { /* The name beside its field. */
+  grid-template-columns: auto 1fr; align-items: center; gap: .75rem; margin-bottom: .75rem;
+}
+input:not([type="radio"], [type="checkbox"], [type="range"]), select { /* Text fields and lists. */
+  width: 100%; min-height: 2.75rem; padding: .4rem .75rem; border: 1px solid var(--edge);
+  border-radius: 8px; background: var(--raise); color: var(--ink); font: inherit;
+}
+.choice { /* A radio button with an explanation. */
+  grid-template-columns: auto 1fr; gap: .75rem; padding: .4rem 0; font-weight: 400; cursor: pointer;
+}
+.choice input { width: 1.125rem; height: 1.125rem; margin: .2rem 0 0; } /* The circle. */
+.choice b { display: block; } /* The name. */
+.choice span { color: var(--soft); line-height: 1.35; } /* The explanation. */
+.choice span b { color: var(--ink); } /* Important words in it. */
 
 /* Pieces shared by several pages. */
-.head { margin-bottom: 1.5rem; } .head p { margin-top: .75rem; color: var(--soft); text-wrap: pretty; }
-.lead { margin: -.25rem 0 1rem; color: var(--soft); } .hint, .note { color: var(--soft); } .note { margin-top: .75rem; font-size: .9375rem; line-height: 1.45; } .note b { color: var(--ink); }
-.alert { margin: 0 0 1.25rem; padding: .75rem 1rem; border: 1px solid var(--bad); border-radius: 8px; color: var(--bad); } .bad { color: var(--bad); font-weight: 660; }
-.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.counts div { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); } .counts dt { color: var(--soft); } .counts dd { font-weight: 660; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.scroll { position: relative; overflow-x: auto; } /* relative: keeps the .hidden labels inside. */
-table { width: 100%; border-collapse: collapse; font-size: .9375rem; } th, td { height: 2.5rem; padding: .25rem .75rem .25rem 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; } thead th { color: var(--soft); font-size: .8125rem; line-height: 1.2; vertical-align: bottom; white-space: normal; } :is(th, td):last-child { padding-right: 0; }
-.tag { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; font-weight: 600; } .tag::before { content: ""; width: .6rem; height: .6rem; border-radius: 2px; background: var(--wait); } .tag.SUCCEEDED::before { background: var(--paid); } .tag.FAILED { color: var(--bad); } .tag.FAILED::before { background: var(--fail); } .tag.PENDING_CONFIRMATION::before { background: var(--doubt); }
-.paid, .money { background: var(--paid); } .failed, .fail { background: var(--fail); } .open, .wait { background: var(--wait); } .move { background: var(--move); } .doubt { background: var(--doubt); } .static { background: var(--s1); } .rolling { background: var(--s2); } .thompson { background: var(--s3); }
-.meter { height: .5rem; border-radius: 3px; background: #d3d8d4; } .meter i { display: block; height: 100%; border-radius: 3px; background: var(--edge); transition: width .8s var(--out); } .chosen .meter i { background: var(--act); }
-.totals { display: flex; flex-wrap: wrap; gap: .25rem 1.125rem; color: var(--soft); font-size: .9375rem; font-variant-numeric: tabular-nums; } .totals b { color: var(--ink); } .totals i, .key i { display: inline-block; width: .75rem; height: .75rem; margin-right: .4rem; border-radius: 3px; }
+.head { margin-bottom: 1.5rem; } /* The top of a page. */
+.head p { margin-top: .75rem; color: var(--soft); text-wrap: pretty; } /* Its introduction. */
+.lead { margin: -.25rem 0 1rem; color: var(--soft); } /* A sentence below a heading. */
+.hint, .note { color: var(--soft); } /* Quiet text. */
+.note { margin-top: .75rem; font-size: .9375rem; line-height: 1.45; } /* A small note. */
+.note b { color: var(--ink); } /* Important words in it. */
+.alert { /* An error message. */
+  margin: 0 0 1.25rem; padding: .75rem 1rem; border: 1px solid var(--bad); border-radius: 8px;
+  color: var(--bad);
+}
+.bad { color: var(--bad); font-weight: 660; } /* Bad news. */
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } /* Numbers stand at the right. */
+.counts div { /* A name at the left and its number at the right. */
+  display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.counts dt { color: var(--soft); } /* The name. */
+.counts dd { font-weight: 660; font-variant-numeric: tabular-nums; white-space: nowrap; } /* The number. */
+.scroll { position: relative; overflow-x: auto; } /* Wide tables scroll sideways. */
+/* relative: keeps the .hidden labels inside. */
+table { width: 100%; border-collapse: collapse; font-size: .9375rem; } /* A table. */
+th, td { /* All cells. */
+  height: 2.5rem; padding: .25rem .75rem .25rem 0; border-bottom: 1px solid var(--line);
+  text-align: left; font-weight: 400;
+}
+thead th { /* The column names. */
+  color: var(--soft); font-size: .8125rem; line-height: 1.2; vertical-align: bottom;
+  white-space: normal;
+}
+:is(th, td):last-child { padding-right: 0; } /* No gap at the end of a row. */
+.tag { /* The state of a payment with a coloured square. */
+  display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; font-weight: 600;
+}
+.tag::before { /* The square. */
+  content: ""; width: .6rem; height: .6rem; border-radius: 2px; background: var(--wait);
+}
+.tag.SUCCEEDED::before { background: var(--paid); } /* Paid. */
+.tag.FAILED { color: var(--bad); } /* Failed: red text. */
+.tag.FAILED::before { background: var(--fail); } /* Failed: red square. */
+.tag.PENDING_CONFIRMATION::before { background: var(--doubt); } /* The result is unknown. */
+.paid, .money { background: var(--paid); } /* Green areas in charts. */
+.failed, .fail { background: var(--fail); } /* Red ones. */
+.open, .wait { background: var(--wait); } /* Yellow ones. */
+.move { background: var(--move); } /* Brown ones. */
+.doubt { background: var(--doubt); } /* Pink ones. */
+.static { background: var(--s1); } /* The three routers in the experiments. */
+.rolling { background: var(--s2); } /* Rolling. */
+.thompson { background: var(--s3); } /* Thompson. */
+.meter { height: .5rem; border-radius: 3px; background: #d3d8d4; } /* A bar that shows a score. */
+.meter i { /* The filled part. */
+  display: block; height: 100%; border-radius: 3px; background: var(--edge);
+  transition: width .8s var(--out);
+}
+.chosen .meter i { background: var(--act); } /* The gateway that was picked. */
+.totals { /* The numbers that explain the colours of a chart. */
+  display: flex; flex-wrap: wrap; gap: .25rem 1.125rem; color: var(--soft); font-size: .9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.totals b { color: var(--ink); } /* The number. */
+.totals i, .key i { /* The coloured square. */
+  display: inline-block; width: .75rem; height: .75rem; margin-right: .4rem; border-radius: 3px;
+}
 
 /* Folded details. */
-.fold { margin-top: 1.5rem; border-top: 1px solid var(--line); } .fold + .fold { margin-top: 0; } summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3.5rem; font-size: 1.1875rem; font-weight: 640; font-stretch: 88%; cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; } summary:hover { text-decoration: underline; text-decoration-color: #d9a400; text-decoration-thickness: 2px; text-underline-offset: .25em; }
-summary::after { content: ""; flex: none; width: .55rem; height: .55rem; margin-right: .25rem; border: solid var(--soft); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate .3s var(--out); } .fold[open] > summary::after { rotate: 225deg; } .fold[open] { padding-bottom: 1rem; } form .fold { margin: 0; border-block: 1px solid var(--line); } .fold form { margin-top: .5rem; }
+.fold { margin-top: 1.5rem; border-top: 1px solid var(--line); } /* A part that opens with a click. */
+.fold + .fold { margin-top: 0; } /* Two in a row share one line. */
+summary { /* The line you click on. */
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3.5rem;
+  font-size: 1.1875rem; font-weight: 640; font-stretch: 88%; cursor: pointer; list-style: none;
+}
+summary::-webkit-details-marker { display: none; } /* Hide the browser's own triangle. */
+summary:hover { /* Under the pointer. */
+  text-decoration: underline; text-decoration-color: #d9a400; text-decoration-thickness: 2px;
+  text-underline-offset: .25em;
+}
+summary::after { /* A small arrow made of two borders. */
+  content: ""; flex: none; width: .55rem; height: .55rem; margin-right: .25rem;
+  border: solid var(--soft); border-width: 0 2px 2px 0; rotate: 45deg;
+  transition: rotate .3s var(--out);
+}
+.fold[open] > summary::after { rotate: 225deg; } /* Open: it points up. */
+.fold[open] { padding-bottom: 1rem; } /* Space below the open text. */
+form .fold { margin: 0; border-block: 1px solid var(--line); } /* Inside a form it has two lines. */
+.fold form { margin-top: .5rem; } /* A form inside a fold. */
 
 /* Two sides that must agree: used by one payment and by the money check. */
-.balance { display: grid; grid-template-columns: 1fr 1fr; margin: 1.5rem 0; border-radius: 12px; background: var(--raise); overflow: hidden; } .balance > div { min-width: 0; padding: 1rem 1.125rem; } .balance > div + div { border-left: 1px solid var(--line); }
-.balance h2 { margin: 0 0 .125rem; color: var(--soft); font-size: .9375rem; font-weight: 400; font-stretch: 100%; } .balance > div p { font-size: 1.375rem; font-weight: 680; font-stretch: 80%; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.balance .verdict { grid-column: 1 / -1; padding: .625rem 1.125rem; border-top: 1px solid var(--line); font-weight: 660; font-variant-numeric: tabular-nums; transition: background .5s, color .5s; } .balance.agree .verdict { background: var(--good); color: #fff; } .balance.wrong .verdict { background: var(--bad); color: #fff; }
+.balance { /* Two halves side by side. */
+  display: grid; grid-template-columns: 1fr 1fr; margin: 1.5rem 0; border-radius: 12px;
+  background: var(--raise); overflow: hidden;
+}
+.balance > div { min-width: 0; padding: 1rem 1.125rem; } /* One half. */
+.balance > div + div { border-left: 1px solid var(--line); } /* A line between them. */
+.balance h2 { /* Whose number it is. */
+  margin: 0 0 .125rem; color: var(--soft); font-size: .9375rem; font-weight: 400;
+  font-stretch: 100%;
+}
+.balance > div p { /* The number. */
+  font-size: 1.375rem; font-weight: 680; font-stretch: 80%; line-height: 1.2;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.balance .verdict { /* The result below both. 1 / -1 = from the first to the last column. */
+  grid-column: 1 / -1; padding: .625rem 1.125rem; border-top: 1px solid var(--line);
+  font-weight: 660; font-variant-numeric: tabular-nums; transition: background .5s, color .5s;
+}
+.balance.agree .verdict { background: var(--good); color: #fff; } /* Both are equal. */
+.balance.wrong .verdict { background: var(--bad); color: #fff; } /* They differ. */
 
 /* Live. */
-.lanes li { display: grid; grid-template-columns: minmax(0, 1fr) 4.75rem 4rem 5.25rem; align-items: center; gap: .125rem .5rem; padding: .625rem 0 .75rem; } .lanes li + li { border-top: 1px solid var(--line); } .lanes p b { font-size: 1.1875rem; line-height: 1.15; font-variant-numeric: tabular-nums; } .lanes small { font-size: .8125rem; } .lanes button { padding-inline: .5rem; font-size: .9375rem; font-variant-numeric: tabular-nums; }
-.share { grid-column: 1 / -1; height: 5px; margin-top: .375rem; border-radius: 3px; background: var(--raise); } .share i { display: block; height: 100%; min-width: 2px; border-radius: 3px; background: var(--act); transition: width .8s var(--out), background .3s; } .cut .share i { background: var(--fail); } .cut h3, .cut div small { color: var(--bad); }
-figcaption { margin-bottom: 1.625rem; } figcaption h2 { margin-bottom: .25rem; } .plot { position: relative; display: flex; align-items: stretch; height: 9rem; border-bottom: 1px solid var(--edge); background: linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat; }
-.tick { position: absolute; top: -1.35rem; left: 0; color: var(--soft); font-size: .8125rem; } .ends { display: flex; justify-content: space-between; margin-top: .375rem; color: var(--soft); font-size: .8125rem; }
-.column { flex: 1; display: flex; flex-direction: column; justify-content: end; gap: 1px; padding: 0 1px; } .column.on { background: var(--raise); } .column i { flex-shrink: 1; min-height: 2px; transition: height .5s var(--out); } .column i:first-child { border-radius: 2px 2px 0 0; }
-.parts li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3.25rem; border-bottom: 1px solid var(--line); } .parts small::before { content: ""; display: inline-block; width: .55rem; height: .55rem; margin-right: .4rem; border-radius: 50%; background: var(--good); } .parts .off small { color: var(--bad); } .parts .off small::before { border-radius: 1px; background: var(--fail); }
+.lanes li { /* One gateway: name, numbers and a button. 1fr = the rest of the width. */
+  display: grid; grid-template-columns: minmax(0, 1fr) 4.75rem 4rem 5.25rem; align-items: center;
+  gap: .125rem .5rem; padding: .625rem 0 .75rem;
+}
+.lanes li + li { border-top: 1px solid var(--line); } /* A line between two gateways. */
+.lanes p b { font-size: 1.1875rem; line-height: 1.15; font-variant-numeric: tabular-nums; } /* The number. */
+.lanes small { font-size: .8125rem; } /* Its explanation. */
+.lanes button { padding-inline: .5rem; font-size: .9375rem; font-variant-numeric: tabular-nums; } /* The button. */
+.share { /* Its share of the traffic as a bar. */
+  grid-column: 1 / -1; height: 5px; margin-top: .375rem; border-radius: 3px;
+  background: var(--raise);
+}
+.share i { /* The filled part. */
+  display: block; height: 100%; min-width: 2px; border-radius: 3px; background: var(--act);
+  transition: width .8s var(--out), background .3s;
+}
+.cut .share i { background: var(--fail); } /* Avoided by the router. */
+.cut h3, .cut div small { color: var(--bad); } /* The same for the texts. */
+figcaption { margin-bottom: 1.625rem; } /* The text above a chart. */
+figcaption h2 { margin-bottom: .25rem; } /* Its title. */
+.plot { /* The chart. The two gradients draw thin lines at the top and in the middle. */
+  position: relative; display: flex; align-items: stretch; height: 9rem;
+  border-bottom: 1px solid var(--edge);
+  background: linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat;
+}
+.tick { position: absolute; top: -1.35rem; left: 0; color: var(--soft); font-size: .8125rem; } /* The highest value. */
+.ends { /* The times at both ends. */
+  display: flex; justify-content: space-between; margin-top: .375rem; color: var(--soft);
+  font-size: .8125rem;
+}
+.column { /* One column. Its colours stand on top of each other. */
+  flex: 1; display: flex; flex-direction: column; justify-content: end; gap: 1px; padding: 0 1px;
+}
+.column.on { background: var(--raise); } /* The column under the pointer. */
+.column i { flex-shrink: 1; min-height: 2px; transition: height .5s var(--out); } /* One colour. It changes its height softly. */
+.column i:first-child { border-radius: 2px 2px 0 0; } /* Round corners on top. */
+.parts li { /* One part of the system. */
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  min-height: 3.25rem; border-bottom: 1px solid var(--line);
+}
+.parts small::before { /* A green dot: it runs. */
+  content: ""; display: inline-block; width: .55rem; height: .55rem; margin-right: .4rem;
+  border-radius: 50%; background: var(--good);
+}
+.parts .off small { color: var(--bad); } /* It is stopped. */
+.parts .off small::before { border-radius: 1px; background: var(--fail); } /* A red square, so it is not only the colour that differs. */
 
 /* Pay. */
-.amount span { display: flex; align-items: center; border-bottom: 2px solid var(--edge); font-size: 3rem; font-weight: 720; font-stretch: 78%; line-height: 1.15; } .amount span:focus-within { border-color: var(--act); } .amount input:not([type="radio"], [type="checkbox"], [type="range"]) { min-height: 0; padding: 0 0 0 .375rem; border: 0; background: none; font: inherit; font-variant-numeric: tabular-nums; outline: 0; appearance: textfield; } .amount input::-webkit-inner-spin-button { appearance: none; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; } .pair > :only-child { grid-column: 1 / -1; }
-.answers li { display: grid; grid-template-columns: 2.75rem 1fr auto; gap: .75rem; padding: .75rem 0; border-top: 1px solid var(--line); animation: rise .5s var(--out) backwards; } .answers li:nth-child(2) { animation-delay: .1s; } .answers li:nth-child(3) { animation-delay: .2s; } .answers code { color: var(--good); font-size: 1.0625rem; font-weight: 700; } .answers .refused code { color: var(--bad); } .answers p { color: var(--soft); line-height: 1.35; }
-.time { display: block; margin-top: .5rem; height: 4px; } .time i { display: block; min-width: 4px; height: 100%; border-radius: 2px; background: var(--edge); } .result { padding: .75rem 0; border-top: 1px solid var(--line); } .now { margin: .5rem 0 1rem; font-size: 1.1875rem; }
+.amount span { /* The big amount. */
+  display: flex; align-items: center; border-bottom: 2px solid var(--edge); font-size: 3rem;
+  font-weight: 720; font-stretch: 78%; line-height: 1.15;
+}
+.amount span:focus-within { border-color: var(--act); } /* Yellow while you type. */
+.amount input:not([type="radio"], [type="checkbox"], [type="range"]) { /* The field itself has no frame. */
+  min-height: 0; padding: 0 0 0 .375rem; border: 0; background: none; font: inherit;
+  font-variant-numeric: tabular-nums; outline: 0; appearance: textfield;
+}
+.amount input::-webkit-inner-spin-button { appearance: none; } /* Hide the small arrows of the number field. */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; } /* Two fields side by side. */
+.pair > :only-child { grid-column: 1 / -1; } /* A single one takes both places. */
+.answers li { /* One answer of the server. */
+  display: grid; grid-template-columns: 2.75rem 1fr auto; gap: .75rem; padding: .75rem 0;
+  border-top: 1px solid var(--line); animation: rise .5s var(--out) backwards;
+}
+.answers li:nth-child(2) { animation-delay: .1s; } /* The second appears a little later, */
+.answers li:nth-child(3) { animation-delay: .2s; } /* and the third even later. */
+.answers code { color: var(--good); font-size: 1.0625rem; font-weight: 700; } /* The answer's code. 201 = created. */
+.answers .refused code { color: var(--bad); } /* A refused one is red. */
+.answers p { color: var(--soft); line-height: 1.35; } /* Its explanation. */
+.time { display: block; margin-top: .5rem; height: 4px; } /* How long the answer took, as a bar. */
+.time i { /* The filled part. */
+  display: block; min-width: 4px; height: 100%; border-radius: 2px; background: var(--edge);
+}
+.result { padding: .75rem 0; border-top: 1px solid var(--line); } /* The result of the last payment. */
+.now { margin: .5rem 0 1rem; font-size: 1.1875rem; } /* What happens now. */
 
 /* Payments and one payment. */
-.list a { display: grid; grid-template-columns: 1fr auto; gap: .125rem 1rem; padding: .625rem .75rem; margin-inline: -.75rem; border-radius: 8px; color: var(--ink); text-decoration: none; transition: background .2s; } .list a:hover { background: var(--raise); } .list li + li { border-top: 1px solid var(--line); } .list b { text-align: left; font-size: 1.125rem; } .list .tag { justify-self: end; font-size: .9375rem; } .list small:last-child { text-align: right; }
-.back { margin-bottom: .75rem; } .story h1 { font-size: 3.25rem; font-variant-numeric: tabular-nums; } .story .tag { margin-right: .5rem; color: var(--ink); }
-.player { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; gap: .875rem 1rem; margin-bottom: 1.25rem; padding: 1rem 1.125rem; border-radius: 12px; background: var(--raise); } .player .choices { grid-column: 1 / -1; display: flex; align-items: center; gap: .875rem; } .player legend { float: left; margin: 0; } .player .choices div { background: var(--panel); }
-input[type="range"] { appearance: none; width: 100%; height: 1.5rem; margin: 0; background: linear-gradient(90deg, var(--act) var(--part, 0%), #b4bbb7 var(--part, 0%)) 0 50% / 100% 5px no-repeat; border-radius: 3px; cursor: pointer; } input[type="range"]::-webkit-slider-thumb { appearance: none; width: 1.125rem; height: 1.125rem; border-radius: 4px; background: var(--ink); } input[type="range"]::-moz-range-thumb { width: 1.125rem; height: 1.125rem; border: 0; border-radius: 4px; background: var(--ink); }
-.ask { margin: 1rem 0 1.25rem; padding: 1.125rem 1.25rem; border: 2px solid var(--act); border-radius: 12px; animation: rise .5s var(--out); } .ask p:first-child { margin-bottom: .875rem; } .ask button { margin-right: .25rem; }
-.steps li { position: relative; display: grid; grid-template-columns: 4.25rem 1fr; gap: 1.625rem; padding-bottom: 1rem; line-height: 1.35; } .steps time { color: var(--soft); font-size: .9375rem; font-variant-numeric: tabular-nums; } .steps button { display: block; min-height: 0; padding: 0; border: 0; border-radius: 4px; text-align: left; font-weight: 400; } .steps button:hover:enabled { background: none; text-decoration: underline; text-underline-offset: .2em; }
-.steps li::before { content: ""; position: absolute; top: .3rem; left: 4.72rem; width: .75rem; height: .75rem; border-radius: 3px; background: var(--wait); transition: scale .3s var(--out); } .steps li:not(:last-child)::after { content: ""; position: absolute; top: 1.25rem; bottom: -.1rem; left: calc(5.095rem - 1px); width: 2px; background: var(--line); }
-.steps .SUCCEEDED::before, .steps .REVERSED::before { background: var(--paid); } .steps .UNKNOWN::before { background: var(--doubt); } .steps :is(.DECLINED, .FAILED_SAFE)::before { background: var(--fail); } .steps .INITIATED::before { background: var(--move); } .steps .at::before { scale: 1.35; } .steps .at :is(button, span) { background: var(--act); box-shadow: 0 0 0 .3rem var(--act); border-radius: 2px; }
-.attempt + .attempt { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); } .scores { margin: .75rem 0; } .scores li { display: grid; grid-template-columns: 3.75rem minmax(3rem, 1fr) 2.75rem 4rem; align-items: center; gap: .625rem; padding: .125rem 0; color: var(--soft); } .scores .chosen { color: var(--ink); font-weight: 660; } .refund { margin-top: .75rem; color: var(--good); font-weight: 600; }
+.list a { /* One payment in the list. */
+  display: grid; grid-template-columns: 1fr auto; gap: .125rem 1rem; padding: .625rem .75rem;
+  margin-inline: -.75rem; border-radius: 8px; color: var(--ink); text-decoration: none;
+  transition: background .2s;
+}
+.list a:hover { background: var(--raise); } /* Under the pointer. */
+.list li + li { border-top: 1px solid var(--line); } /* A line between two payments. */
+.list b { text-align: left; font-size: 1.125rem; } /* The amount. */
+.list .tag { justify-self: end; font-size: .9375rem; } /* Its state, at the right. */
+.list small:last-child { text-align: right; } /* The time, at the right. */
+.back { margin-bottom: .75rem; } /* The button back to the list. */
+.story h1 { font-size: 3.25rem; font-variant-numeric: tabular-nums; } /* The amount as a title. */
+.story .tag { margin-right: .5rem; color: var(--ink); } /* The state below it. */
+.player { /* The controls of a replay. */
+  display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; gap: .875rem 1rem;
+  margin-bottom: 1.25rem; padding: 1rem 1.125rem; border-radius: 12px; background: var(--raise);
+}
+.player .choices { grid-column: 1 / -1; display: flex; align-items: center; gap: .875rem; } /* The speed buttons. */
+.player legend { float: left; margin: 0; } /* The word in front of them. */
+.player .choices div { background: var(--panel); } /* White behind the choices. */
+input[type="range"] { /* The slider. --part is set in screens.tsx: yellow up to there, grey after it. */
+  appearance: none; width: 100%; height: 1.5rem; margin: 0;
+  background: linear-gradient(90deg, var(--act) var(--part, 0%), #b4bbb7 var(--part, 0%)) 0 50% / 100% 5px no-repeat;
+  border-radius: 3px; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb { /* Its handle in Chrome, Edge and Safari. */
+  appearance: none; width: 1.125rem; height: 1.125rem; border-radius: 4px; background: var(--ink);
+}
+input[type="range"]::-moz-range-thumb { /* Its handle in Firefox. */
+  width: 1.125rem; height: 1.125rem; border: 0; border-radius: 4px; background: var(--ink);
+}
+.ask { /* The question to you as the customer. */
+  margin: 1rem 0 1.25rem; padding: 1.125rem 1.25rem; border: 2px solid var(--act);
+  border-radius: 12px; animation: rise .5s var(--out);
+}
+.ask p:first-child { margin-bottom: .875rem; } /* The question. */
+.ask button { margin-right: .25rem; } /* Its buttons. */
+.steps li { /* One step: the time and what happened. */
+  position: relative; display: grid; grid-template-columns: 4.25rem 1fr; gap: 1.625rem;
+  padding-bottom: 1rem; line-height: 1.35;
+}
+.steps time { color: var(--soft); font-size: .9375rem; font-variant-numeric: tabular-nums; } /* The time. */
+.steps button { /* A step can be clicked, but looks like text. */
+  display: block; min-height: 0; padding: 0; border: 0; border-radius: 4px; text-align: left;
+  font-weight: 400;
+}
+.steps button:hover:enabled { /* Under the pointer. */
+  background: none; text-decoration: underline; text-underline-offset: .2em;
+}
+.steps li::before { /* The square between time and text. */
+  content: ""; position: absolute; top: .3rem; left: 4.72rem; width: .75rem; height: .75rem;
+  border-radius: 3px; background: var(--wait); transition: scale .3s var(--out);
+}
+.steps li:not(:last-child)::after { /* The line to the next step. */
+  content: ""; position: absolute; top: 1.25rem; bottom: -.1rem; left: calc(5.095rem - 1px);
+  width: 2px; background: var(--line);
+}
+.steps .SUCCEEDED::before, .steps .REVERSED::before { background: var(--paid); } /* Colours of the squares: money taken or paid back, */
+.steps .UNKNOWN::before { background: var(--doubt); } /* unknown, */
+.steps :is(.DECLINED, .FAILED_SAFE)::before { background: var(--fail); } /* refused, */
+.steps .INITIATED::before { background: var(--move); } /* and sent. */
+.steps .at::before { scale: 1.35; } /* The step that the replay shows now. */
+.steps .at :is(button, span) { /* Its text is marked. */
+  background: var(--act); box-shadow: 0 0 0 .3rem var(--act); border-radius: 2px;
+}
+.attempt + .attempt { /* A line between two tries. */
+  margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line);
+}
+.scores { margin: .75rem 0; } /* Why the router chose this gateway. */
+.scores li { /* One gateway: name, bar and numbers. */
+  display: grid; grid-template-columns: 3.75rem minmax(3rem, 1fr) 2.75rem 4rem; align-items: center;
+  gap: .625rem; padding: .125rem 0; color: var(--soft);
+}
+.scores .chosen { color: var(--ink); font-weight: 660; } /* The chosen one. */
+.refund { margin-top: .75rem; color: var(--good); font-weight: 600; } /* The money was paid back. */
 
 /* Break things. */
-.aim { display: grid; justify-items: start; gap: 1.125rem; } .scenarios li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1.25rem; padding: .875rem 0; border-top: 1px solid var(--line); } .scenarios p { margin-top: .125rem; color: var(--soft); font-size: .9375rem; line-height: 1.4; }
-.active { max-height: 12rem; overflow-y: auto; } .active li { display: flex; justify-content: space-between; gap: 1rem; padding: .375rem 0; border-top: 1px solid var(--line); } .active b { color: var(--bad); } 
+.aim { display: grid; justify-items: start; gap: 1.125rem; } /* The choice of the gateway to break. */
+.scenarios li { /* One failure with its button. */
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1.25rem;
+  padding: .875rem 0; border-top: 1px solid var(--line);
+}
+.scenarios p { margin-top: .125rem; color: var(--soft); font-size: .9375rem; line-height: 1.4; } /* What it does. */
+.active { max-height: 12rem; overflow-y: auto; } /* A long list of active failures scrolls. */
+.active li { /* One of them. */
+  display: flex; justify-content: space-between; gap: 1rem; padding: .375rem 0;
+  border-top: 1px solid var(--line);
+}
+.active b { color: var(--bad); } /* Its name. */
 
 /* Money check and experiments. */
-.rules li { display: flex; justify-content: space-between; gap: 1rem; padding: .625rem 0; border-top: 1px solid var(--line); line-height: 1.35; } .rules b { color: var(--soft); font-weight: 400; } .rules .fine b { color: var(--good); font-weight: 660; } .rules .wrong b { color: var(--bad); font-weight: 660; }
-.finding h2 { margin-top: 0; } .finding p { color: var(--soft); } main section h3 { margin: 1.25rem 0 .25rem; } :is(.scenarios, .lanes, .halves) h3 { margin: 0; }
-.race { margin-top: .75rem; } .race button { display: grid; grid-template-columns: 7.5rem 1fr 6.75rem; gap: .75rem; width: 100%; min-height: 2.75rem; padding: .25rem .625rem; border: 0; border-radius: 8px; text-align: left; font-weight: 400; } .race button[aria-pressed="true"] { background: var(--raise); } .race .name { line-height: 1.15; } .race .name::first-letter { } .race button[aria-pressed="true"] .name { font-weight: 660; } .race small { text-align: right; font-size: .8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.track { position: relative; height: 1.25rem; margin-inline: .5rem; background: linear-gradient(var(--edge), var(--edge)) 0 50% / 100% 1px no-repeat; } .track i { position: absolute; top: 50%; width: .7rem; height: .7rem; border-radius: 3px; translate: -50% -50%; box-shadow: 0 0 0 2px var(--panel); }
+.rules li { /* One money rule and its result. */
+  display: flex; justify-content: space-between; gap: 1rem; padding: .625rem 0;
+  border-top: 1px solid var(--line); line-height: 1.35;
+}
+.rules b { color: var(--soft); font-weight: 400; } /* Not checked yet. */
+.rules .fine b { color: var(--good); font-weight: 660; } /* Fine. */
+.rules .wrong b { color: var(--bad); font-weight: 660; } /* Broken. */
+.finding h2 { margin-top: 0; } /* The result in one sentence. */
+.finding p { color: var(--soft); } /* Its explanation. */
+main section h3 { margin: 1.25rem 0 .25rem; } /* Headings inside a section. */
+:is(.scenarios, .lanes, .halves) h3 { margin: 0; } /* In these lists the rows make the gap. */
+.race { margin-top: .75rem; } /* The list of scenarios. */
+.race button { /* One scenario: name, three marks and a number. */
+  display: grid; grid-template-columns: 7.5rem 1fr 6.75rem; gap: .75rem; width: 100%;
+  min-height: 2.75rem; padding: .25rem .625rem; border: 0; border-radius: 8px; text-align: left;
+  font-weight: 400;
+}
+.race button[aria-pressed="true"] { background: var(--raise); } /* The chosen one is shown in the 3D town. */
+.race .name { line-height: 1.15; } /* Its name. */
+.race button[aria-pressed="true"] .name { font-weight: 660; } /* The chosen name is bold. */
+.race small { /* The number at the right. */
+  text-align: right; font-size: .8125rem; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.track { /* The line for the three marks. */
+  position: relative; height: 1.25rem; margin-inline: .5rem;
+  background: linear-gradient(var(--edge), var(--edge)) 0 50% / 100% 1px no-repeat;
+}
+.track i { /* One mark. left is set in screens.tsx. */
+  position: absolute; top: 50%; width: .7rem; height: .7rem; border-radius: 3px;
+  translate: -50% -50%; box-shadow: 0 0 0 2px var(--panel);
+}
 
 /* Guide. */
-.key { display: grid; gap: .375rem; } .halves { display: grid; gap: 1rem; } .halves p { color: var(--soft); } .lines li, .words > div { padding: .625rem 0; border-top: 1px solid var(--line); line-height: 1.4; } .lines span { display: block; } .lines span, .words dd { color: var(--soft); } dt { font-weight: 660; } .counts dt { font-weight: 400; }
+.key { display: grid; gap: .375rem; } /* The meaning of the colours. */
+.halves { display: grid; gap: 1rem; } /* The parts of the guide. */
+.halves p { color: var(--soft); } /* Their text. */
+.lines li, .words > div { padding: .625rem 0; border-top: 1px solid var(--line); line-height: 1.4; } /* Rows with a line above. */
+.lines span { display: block; }
+.lines span, .words dd { color: var(--soft); }
+dt { font-weight: 660; } /* A word that is explained. */
+.counts dt { font-weight: 400; } /* In number lists it stays thin. */
 
-@media (max-width: 60rem) { /* Tablets and phones: the scene is on top, the page scrolls below it, and the menu is a row of tabs. */
-  .shell:not(.telling) .stage { position: relative; inset: auto; height: 52svh; } .shell { padding-bottom: 4.5rem; } .telling { padding: 0; } .brand { top: .875rem; left: 1rem; padding: .3rem .7rem .35rem .5rem; font-size: 1.25rem; } .brand svg { width: 1.75rem; } .brand small { font-size: .6875rem; }
-  .dock, .wide .dock { position: static; width: auto; translate: none; visibility: visible; overflow: clip visible; padding: 1.5rem 1rem 2rem; } .toggle { display: none; }
-  .over, .wide .over { position: absolute; inset: 4.25rem 0 auto; height: calc(52svh - 4.25rem); gap: .5rem; padding: 0 1rem .75rem; } .status { align-self: stretch; padding: 0; min-height: 0; } .status:empty { display: none; } .alarm { flex: 1; justify-content: space-between; padding: .25rem .25rem .25rem .75rem; font-size: .9375rem; } .alarm button { min-height: 2rem; padding-inline: .75rem; }
-  .say { padding: .5rem .875rem .625rem; } .say span { font-size: 1.0625rem; } .tour { padding: .875rem 1rem 1rem; } .tour h2 { font-size: 1.375rem; } .tour + .say { display: none; }
-  nav, .wide nav { inset: auto 0 0; translate: none; justify-content: space-around; gap: 0; padding: .25rem .25rem calc(.25rem + env(safe-area-inset-bottom)); border-radius: 0; } nav > a, nav > button { flex: 1; flex-direction: column; justify-content: center; gap: .125rem; min-height: 3.5rem; padding: 0; font-size: .8125rem; } #more, .wide #more { inset: auto .5rem 4.75rem auto; }
-  .talk { top: auto; bottom: 1rem; left: 1rem; right: 1rem; width: auto; translate: 0 1.5rem; } .talk.on { translate: none; } .talk h1, .talk h2 { font-size: 2.375rem; } .talk > p:not(.acts) { margin-top: .75rem; font-size: 1.0625rem; line-height: 1.4; } .talk .acts { margin-top: .75rem; } .talk .acts > * { flex: 1 1 auto; }
-  .caption { bottom: 1rem; gap: .875rem; padding: 0 1rem; } .caption p { font-size: 2.5rem; } .caption small { font-size: 1rem; }
-  .remote { top: .875rem; right: 1rem; } .remote > .button { display: none; } .telling .brand span { display: none; }
-  .sign { font-size: .75rem; padding: .125rem .4rem; } .sign.gateway b { font-size: .875rem; }
+@media (max-width: 60rem) {
+  /* Tablets and phones: the scene is on top, the page scrolls below it, and the menu is a row of tabs. */
+  /* svh = a share of the visible window. The town takes the upper half. */
+  .shell:not(.telling) .stage { position: relative; inset: auto; height: 52svh; }
+  .shell { padding-bottom: 4.5rem; } /* Room for the tabs at the bottom. */
+  .telling { padding: 0; } /* Not in the story. */
+  .brand { top: .875rem; left: 1rem; padding: .3rem .7rem .35rem .5rem; font-size: 1.25rem; } /* A smaller name. */
+  .brand svg { width: 1.75rem; } /* A smaller logo. */
+  .brand small { font-size: .6875rem; } /* Smaller words below it. */
+  .dock, .wide .dock { /* The panel becomes the normal page. */
+    position: static; width: auto; translate: none; visibility: visible; overflow: clip visible;
+    padding: 1.5rem 1rem 2rem;
+  }
+  .toggle { display: none; } /* Nothing to hide here. */
+  .over, .wide .over { /* Messages stay over the town. */
+    position: absolute; inset: 4.25rem 0 auto; height: calc(52svh - 4.25rem); gap: .5rem;
+    padding: 0 1rem .75rem;
+  }
+  .status { align-self: stretch; padding: 0; min-height: 0; } /* As wide as the window. */
+  .status:empty { display: none; } /* No gap when it is empty. */
+  .alarm { /* The red box fills the row. */
+    flex: 1; justify-content: space-between; padding: .25rem .25rem .25rem .75rem;
+    font-size: .9375rem;
+  }
+  .alarm button { min-height: 2rem; padding-inline: .75rem; } /* Its button. */
+  .say { padding: .5rem .875rem .625rem; } /* Tighter boxes. */
+  .say span { font-size: 1.0625rem; } /* Smaller text. */
+  .tour { padding: .875rem 1rem 1rem; } /* The same for the tour. */
+  .tour h2 { font-size: 1.375rem; } /* Its title. */
+  .tour + .say { display: none; } /* Only one of the two boxes fits. */
+  nav, .wide nav { /* The menu sticks to the bottom. env(...) = the space for a phone's home bar. */
+    inset: auto 0 0; translate: none; justify-content: space-around; gap: 0;
+    padding: .25rem .25rem calc(.25rem + env(safe-area-inset-bottom)); border-radius: 0;
+  }
+  nav > a, nav > button { /* The icon stands above its name. */
+    flex: 1; flex-direction: column; justify-content: center; gap: .125rem; min-height: 3.5rem;
+    padding: 0; font-size: .8125rem;
+  }
+  #more, .wide #more { inset: auto .5rem 4.75rem auto; } /* The menu of "More" opens at the right. */
+  .talk { top: auto; bottom: 1rem; left: 1rem; right: 1rem; width: auto; translate: 0 1.5rem; } /* The story's text stands at the bottom. */
+  .talk.on { translate: none; } /* It is its turn. */
+  .talk h1, .talk h2 { font-size: 2.375rem; } /* Smaller words. */
+  .talk > p:not(.acts) { margin-top: .75rem; font-size: 1.0625rem; line-height: 1.4; } /* Smaller sentences. */
+  .talk .acts { margin-top: .75rem; } /* Less space. */
+  .talk .acts > * { flex: 1 1 auto; } /* Buttons share the row. */
+  .caption { bottom: 1rem; gap: .875rem; padding: 0 1rem; } /* Subtitles. */
+  .caption p { font-size: 2.5rem; } /* Smaller words. */
+  .caption small { font-size: 1rem; } /* The fact below. */
+  .remote { top: .875rem; right: 1rem; } /* Closer to the corner. */
+  .remote > .button { display: none; } /* Only Play fits here. */
+  .telling .brand span { display: none; } /* Only the logo stays during the story. */
+  .sign { font-size: .75rem; padding: .125rem .4rem; } /* Small signs. */
+  .sign.gateway b { font-size: .875rem; } /* The bank's name. */
 }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { /* The person asked for less motion. */
+  *, ::before, ::after { transition: none !important; animation: none !important; } /* Nothing slides or fades. !important beats every other rule. */
+}
