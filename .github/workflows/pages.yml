@@ -1,6 +1,7 @@
 # WHAT: builds the Control Room that runs inside a browser and publishes it on GitHub Pages, which is free.
 # WHEN: the demo changes on main, or you start it by hand from the Actions tab.
-# ONE-TIME SETUP: repository Settings > Pages > Source: "GitHub Actions".
+# RESULT: https://alanchrist-a.github.io/Paisa-X/
+# ONE-TIME SETUP (done): repository Settings > Pages > Source: "GitHub Actions".
 name: pages
 
 on:

@@ -2,6 +2,8 @@
 
 A simulated payment orchestrator that routes each payment to the healthiest gateway, handles failures safely, and measures what smart routing saves.
 
+**[Try it in your browser](https://alanchrist-a.github.io/Paisa-X/)**: break a gateway and check the money. The link runs a simulation with the same rules; the full system runs locally with the steps below.
+
 **Status:** Phases 0-10 are finished: routing experiment ([verdict](docs/decisions/0002-phase0-verdict.md)), Gateway Simulator ([notes](docs/decisions/0003-gateway-simulator.md)), safe payment core ([notes](docs/decisions/0004-safe-payment-core.md)), recovery ([notes](docs/decisions/0005-recovery-and-webhooks.md)), rule-based router ([notes](docs/decisions/0006-rule-based-router.md)), outbox + Kafka ([notes](docs/decisions/0007-outbox-and-kafka.md)), streaming features + data lake ([notes](docs/decisions/0008-streaming-features-and-lake.md)) and the learning router with shadow and canary rollout ([notes](docs/decisions/0009-learning-router.md)), and the Replay Lab with the final locked-scenario results ([report](docs/results/replay-report.md), [notes](docs/decisions/0010-replay-lab.md)), and hardening: one-command start, metrics, dashboards, trace-ID logs, load test, chaos drills and CI ([notes](docs/decisions/0011-hardening.md)). Rolling + breaker stays the default router. There is also a live [Control Room](docs/decisions/0012-control-room.md) for demos. It also ran once on AWS, on a server that tested itself and then deleted itself, for about $0.03 ([notes](docs/decisions/0013-aws-run.md)). The public demo page is built but not published yet.
 
 ## Run it
