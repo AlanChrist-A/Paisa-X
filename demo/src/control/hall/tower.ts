@@ -1,9 +1,10 @@
 // WHAT: one gateway: a bank building with columns in front. Its floors and columns are loose, so it can collapse and rebuild itself.
-// WHY: each kind of failure must look different: a dead gateway collapses, a lost reply breaks the antenna, a slow one slows its rail.
+// WHY: each kind of failure must look different: a dead gateway collapses, a lost reply breaks the antenna, a slow one slows its road.
 // SAFE TO CHANGE: the STYLE of each building and the numbers in `broken`.
 import * as THREE from "three";
 import type { Fault, Gateway } from "../api";
-import { Belt, chance, clamp, COLOR, ease, glow, HUE, lane, laneZ, Model, near, PAINT, THIN, person, SLOTS, slot, v, type Bits } from "./kit";
+import { still as somebody } from "./people";
+import { Belt, chance, clamp, COLOR, ease, glow, HUE, lane, laneZ, Model, near, PAINT, THIN, SLOTS, slot, v, type Bits } from "./kit";
 
 const STYLE: Record<string, number[]> = { // Floors of each of the 4 corners, so every gateway has its own outline.
   alpha: [6, 6, 5, 4], bravo: [4, 5, 4, 5], cosmos: [7, 4, 4, 3], delta: [5, 5, 6, 6], echo: [3, 4, 6, 4],
@@ -75,13 +76,13 @@ export class Tower {
     still.box(0.12, 1.9, 1.5, COLOR.dark, -1.96, 0.3).box(0.06, 1.6, 0.6, COLOR.glass, -2.02, 0.4, -0.34).box(0.06, 1.6, 0.6, COLOR.glass, -2.02, 0.4, 0.34).box(0.08, 0.5, 0.05, COLOR.brass, -2.07, 1, -0.06).box(0.08, 0.5, 0.05, COLOR.brass, -2.07, 1, 0.06); // The doors.
     for (const d of [-2.2, 2.2]) still.tube(0.1, 0.7, COLOR.dark, -3.5, 0, d, 0.1, 12).tube(0.12, 0.08, COLOR.brass, -3.5, 0.7, d, 0.12, 12); // Bollards.
     still.box(0.95, 1.75, 0.5, COLOR.dark, 1.2, 0.3, 2.2).box(0.8, 0.24, 0.06, COLOR.act, 1.2, 1.74, 2.46).box(0.62, 0.42, 0.06, COLOR.good, 1.2, 1.24, 2.45).box(0.62, 0.05, 0.22, COLOR.steel, 1.2, 1.06, 2.52).box(0.5, 0.06, 0.05, COLOR.wall, 1.2, 0.8, 2.45); // The cash machine.
-    if (GUESTS[name]) person(still, GUESTS[name][0], GUESTS[name][1], GUESTS[name][2], [COLOR.pine, COLOR.dark, COLOR.rust][name.length % 3]);
+    if (GUESTS[name]) somebody(still, GUESTS[name][0], GUESTS[name][1], GUESTS[name][2], [COLOR.pine, COLOR.dark, COLOR.rust][name.length % 3]);
 
     const loose = (id: number, home: THREE.Vector3, up: number, yaw = 0): Pose => { // Where a piece stands, and where it lands. up = 0 to 1, how high it was.
       const a = chance(id) * Math.PI * 2, far = 1.1 + chance(id + 7) * 1.7;
       return {
         home, yaw, delay: (1 - up) * 0.35, // The top falls first.
-        fall: v(Math.cos(a) * far, 0.75 + chance(id + 3) * 0.9 + up * 0.9, Math.sin(a) * far), // Close to the base, so rubble never lies on a rail.
+        fall: v(Math.cos(a) * far, 0.75 + chance(id + 3) * 0.9 + up * 0.9, Math.sin(a) * far), // Close to the base, so rubble never lies on a road.
         turn: new THREE.Euler(chance(id + 1) * 5 - 2.5, chance(id + 2) * 5 - 2.5, chance(id + 4) * 5 - 2.5),
       };
     };
@@ -128,7 +129,7 @@ export class Tower {
     const rim = new Model(false).add(new THREE.TorusGeometry(0.95, 0.1, 8, 32).rotateX(Math.PI / 2), COLOR.bad).mesh();
     rim.position.copy(hatch.position);
     this.group.add(hatch, rim);
-    this.belt = new Belt(lane(name), 1.5, name === "cosmos" ? 0.42 : 0.36);
+    this.belt = new Belt(lane(name));
     this.pose();
   }
 

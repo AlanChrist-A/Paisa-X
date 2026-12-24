@@ -1,4 +1,4 @@
-/* WHAT: the look of the Control Room. The 3D district fills the window, and everything here lies on top of it.
+/* WHAT: the look of the Control Room. The 3D town fills the window, and everything here lies on top of it.
    SAFE TO CHANGE: the colours in :root. The 3D scene has the same ones in hall/kit.ts.
    ORDER: colours, basics, shell, menu, scroll story, signs, controls, shared pieces, one block per page, phones. */
 :root {
@@ -52,12 +52,17 @@ nav a[aria-current], nav a[aria-current]:hover { background: var(--act); color: 
 
 /* The scroll story: the scene stays, the texts pass by. */
 .telling .stage { height: 100lvh; pointer-events: none; }
-.tale { position: relative; z-index: 1; } .tale section { height: 190svh; } .tale section:last-child { height: 110svh; }
-.tale article { position: sticky; top: 28svh; width: min(29rem, 38vw); margin-left: clamp(1.5rem, 5vw, 6rem); padding: 1.75rem 2rem 2rem; border-radius: 16px; background: var(--panel); box-shadow: 0 6px 28px rgb(23 27 26 / .16); opacity: 0; translate: 0 2rem; transition: opacity .45s, translate .6s var(--out); } .tale article.on { opacity: 1; translate: none; }
-.tale section:first-child article, .tale section:last-child article { padding: 0; background: none; box-shadow: none; } .tale section:first-child article { width: min(34rem, 44vw); }
-.tale h1 { font-size: clamp(2.5rem, 4.6vw, 4.5rem); line-height: .98; } .tale h2 { margin: 0; font-size: 2.125rem; font-weight: 700; font-stretch: 78%; line-height: 1.05; text-wrap: balance; } .tale section:last-child h2 { font-size: clamp(2.25rem, 4vw, 3.75rem); }
-.tale p { margin-top: 1rem; font-size: 1.1875rem; text-wrap: pretty; } .tale small { margin-top: 1.25rem; color: #3d4643; } .acts { display: flex; flex-wrap: wrap; gap: .625rem; } .acts > * { min-height: 3rem; padding-inline: 1.25rem; font-size: 1.0625rem; } .acts > :not(.main) { background: var(--panel); border-color: transparent; }
-.veil { position: fixed; inset: 0; background: linear-gradient(90deg, var(--field) 22%, rgb(207 210 207 / .82) 38%, rgb(207 210 207 / 0) 60%); opacity: 0; transition: opacity .6s; pointer-events: none; } .veil.on { opacity: 1; } /* A calm ground for the first and last text. */
+.tale { position: relative; z-index: 1; }
+.talk { position: fixed; top: 50svh; left: clamp(1.5rem, 5vw, 6rem); width: min(35rem, 42vw); translate: 0 calc(-50% + 1.5rem); opacity: 0; visibility: hidden; transition: opacity .4s, translate .6s var(--out), visibility .4s; } .talk.on { opacity: 1; visibility: visible; translate: 0 -50%; }
+.talk h1, .talk h2, .caption p { color: #fff; font-weight: 800; font-stretch: 82%; line-height: 1; letter-spacing: 0; text-wrap: balance; -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; } /* White words with a dark edge can be read on every picture. */
+.talk h1, .talk h2 { margin: 0; font-size: clamp(2.75rem, 5vw, 5rem); }
+.talk > p:not(.acts) { margin-top: 1.25rem; padding: .875rem 1.125rem 1rem; border-radius: 12px; background: var(--panel); font-size: 1.1875rem; text-wrap: pretty; } .talk small { margin-top: 1rem; padding: .5rem .75rem; border-radius: 8px; background: var(--panel); color: var(--ink); width: fit-content; }
+.acts { display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 1rem; } .acts > * { min-height: 3rem; padding-inline: 1.25rem; font-size: 1.0625rem; } .acts > :not(.main), .remote > .button { background: var(--panel); border-color: transparent; }
+.caption { position: fixed; inset: auto 0 2rem; display: grid; justify-items: center; gap: 1.25rem; padding: 0 1.5rem; text-align: center; pointer-events: none; }
+.caption p { font-size: clamp(2.75rem, 5.6vw, 5.5rem); animation: pop .28s var(--out); } .caption .later { opacity: 0; } .caption .said { color: var(--act); } @keyframes pop { from { scale: .86; opacity: 0; } }
+.caption .huss { font-stretch: 100%; text-transform: uppercase; } .caption .huss span { display: none; } .caption .huss .said { display: inline-block; font-size: 1.7em; rotate: -4deg; animation: puff .24s var(--out); } @keyframes puff { from { scale: 1.3; } }
+.caption small { max-width: 44rem; padding: .625rem 1rem .6875rem; border-radius: 10px; background: var(--panel); color: var(--ink); font-size: 1.0625rem; line-height: 1.4; text-wrap: balance; box-shadow: 0 6px 28px rgb(23 27 26 / .16); animation: rise .5s var(--out); }
+.remote { position: fixed; z-index: 3; top: 1.25rem; right: 1.5rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .625rem; } .remote > * { min-height: 2.875rem; white-space: nowrap; box-shadow: 0 6px 28px rgb(23 27 26 / .16); } .remote span { align-self: center; padding: .5rem .75rem; border-radius: 8px; background: var(--panel); }
 .along { position: fixed; z-index: 4; top: 0; left: 0; width: 100%; height: 4px; background: var(--act); transform-origin: 0 0; transform: scaleX(var(--at, 0)); } /* How far the story is. */
 
 /* Signs in the scene. */
@@ -144,8 +149,9 @@ input[type="range"] { appearance: none; width: 100%; height: 1.5rem; margin: 0; 
   .over, .wide .over { position: absolute; inset: 4.25rem 0 auto; height: calc(52svh - 4.25rem); gap: .5rem; padding: 0 1rem .75rem; } .status { align-self: stretch; padding: 0; min-height: 0; } .status:empty { display: none; } .alarm { flex: 1; justify-content: space-between; padding: .25rem .25rem .25rem .75rem; font-size: .9375rem; } .alarm button { min-height: 2rem; padding-inline: .75rem; }
   .say { padding: .5rem .875rem .625rem; } .say span { font-size: 1.0625rem; } .tour { padding: .875rem 1rem 1rem; } .tour h2 { font-size: 1.375rem; } .tour + .say { display: none; }
   nav, .wide nav { inset: auto 0 0; translate: none; justify-content: space-around; gap: 0; padding: .25rem .25rem calc(.25rem + env(safe-area-inset-bottom)); border-radius: 0; } nav > a, nav > button { flex: 1; flex-direction: column; justify-content: center; gap: .125rem; min-height: 3.5rem; padding: 0; font-size: .8125rem; } #more, .wide #more { inset: auto .5rem 4.75rem auto; }
-  .tale article, .tale section:first-child article { top: auto; bottom: 1rem; width: auto; margin-inline: 1rem; padding: 1.125rem 1.25rem 1.25rem; background: var(--panel); } .tale section { display: flex; flex-direction: column; justify-content: flex-end; } .tale section:last-child { height: 100svh; } .tale section:last-child article { padding: 1.125rem 1.25rem 1.25rem; background: var(--panel); }
-  .veil { display: none; } .acts > :not(.main) { border-color: var(--edge); } .tale h1 { font-size: 2.125rem; } .tale h2, .tale section:last-child h2 { font-size: 1.625rem; } .tale p { margin-top: .625rem; font-size: 1.0625rem; line-height: 1.4; }
+  .talk { top: auto; bottom: 1rem; left: 1rem; right: 1rem; width: auto; translate: 0 1.5rem; } .talk.on { translate: none; } .talk h1, .talk h2 { font-size: 2.375rem; } .talk > p:not(.acts) { margin-top: .75rem; font-size: 1.0625rem; line-height: 1.4; } .talk .acts { margin-top: .75rem; } .talk .acts > * { flex: 1 1 auto; }
+  .caption { bottom: 1rem; gap: .875rem; padding: 0 1rem; } .caption p { font-size: 2.5rem; } .caption small { font-size: 1rem; }
+  .remote { top: .875rem; right: 1rem; } .remote > .button { display: none; } .telling .brand span { display: none; }
   .sign { font-size: .75rem; padding: .125rem .4rem; } .sign.gateway b { font-size: .875rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

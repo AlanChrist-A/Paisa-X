@@ -14,6 +14,7 @@ const ICONS: Record<string, string> = { // One line drawing per screen.
   home: "M7 4v16M7 7h9l-2 3 2 3H7",
   more: "M5 7h14M5 12h14M5 17h14",
   side: "M9 6l6 6-6 6",
+  play: "M8 5.5v13l10.5-6.5z", pause: "M8.5 6v12M15.5 6v12",
 };
 export const Icon = ({ name }: { name: string }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;
 

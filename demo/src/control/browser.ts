@@ -361,7 +361,7 @@ export class Miniature {
 
 let world: Miniature | null = null;
 export function ask(path: string, method: string, body?: unknown) { // The page's only way in.
-  if (!world) { // The first question starts the world, two minutes in the past, so the rails are already busy.
+  if (!world) { // The first question starts the world, two minutes in the past, so the roads are already busy.
     const w = world = new Miniature(Date.now() - WARM_UP);
     w.setRate(3);
     w.advance(Date.now());

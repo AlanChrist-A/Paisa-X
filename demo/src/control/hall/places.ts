@@ -1,8 +1,9 @@
-// WHAT: the fixed places of the bank district: shop, database, router, Kafka, Redis, vault, scale, experiment pads and the drone.
+// WHAT: the fixed places of the town: shop, database, router, Kafka, Redis, vault, scale, experiment pads and the drone.
 // WHY: each one stands for a real part of Paisa-X and reacts to its live numbers.
 // SAFE TO CHANGE: shapes and sizes.
 import * as THREE from "three";
-import { chance, clamp, COLOR, GATEWAYS, glow, HUE, laneZ, Model, near, PAINT, person, PLACE, tree, v } from "./kit";
+import { chance, clamp, COLOR, GATEWAYS, glow, HUE, laneZ, Model, near, PAINT, PLACE, v } from "./kit";
+import { still as somebody } from "./people";
 
 const heap = (scene: THREE.Object3D, shape: THREE.BufferGeometry, material: THREE.Material, most: number) => { // Many equal things, drawn in one go.
   const m = new THREE.InstancedMesh(shape, material, most);
@@ -12,70 +13,39 @@ const heap = (scene: THREE.Object3D, shape: THREE.BufferGeometry, material: THRE
 };
 const dummy = new THREE.Object3D();
 
-function paving() { // The plaza and the street, drawn once as a picture.
+function yards() { // Tiled yards under the places, drawn once as a picture. Between them you see the grass.
   const X = -42, Z = -28, SIZE = 88, N = 3072, k = N / SIZE, c = document.createElement("canvas");
   c.width = c.height = N;
   const p = c.getContext("2d")!, at = (x: number, z: number): [number, number] => [(x - X) * k, (z - Z) * k];
-  p.fillStyle = "#c2c4be"; p.fillRect(0, 0, N, N);
-  const tile = 2 * k;
-  for (let i = 0; i < SIZE / 2; i++) for (let j = 0; j < SIZE / 2; j++) { // Stone slabs, each a little different.
-    const n = chance(i * 91 + j * 17);
-    p.fillStyle = n > 0.5 ? `rgba(255,255,255,${(n - 0.5) * 0.24})` : `rgba(60,58,48,${(0.5 - n) * 0.16})`;
-    p.fillRect(i * tile, j * tile, tile, tile);
-  }
-  p.strokeStyle = "rgba(70,72,66,.28)"; p.lineWidth = 2;
-  for (let i = 0; i <= SIZE; i += 2) { p.beginPath(); p.moveTo(i * k, 0); p.lineTo(i * k, N); p.moveTo(0, i * k); p.lineTo(N, i * k); p.stroke(); }
-  const line = (color: string, w: number, ...points: number[][]) => { p.strokeStyle = color; p.lineWidth = w * k; p.beginPath(); points.forEach(([x, z], i) => (i ? p.lineTo(...at(x, z)) : p.moveTo(...at(x, z)))); p.stroke(); };
-  const text = (words: string, x: number, z: number, size: number) => { p.fillStyle = "rgba(47,54,55,.62)"; p.font = `700 ${size * k}px "Anek Latin Variable", sans-serif`; p.textAlign = "center"; p.textBaseline = "middle"; p.fillText(words, ...at(x, z)); }; // Letters set into the stone.
-  const inlay = (x: number, z: number, w: number, d: number) => { p.fillStyle = "rgba(241,242,238,.55)"; p.fillRect(...at(x, z), w * k, d * k); line("#a98a4c", 0.09, [x, z], [x + w, z], [x + w, z + d], [x, z + d], [x, z - 0.045]); }; // A lighter area with a brass edge.
-  for (const g of GATEWAYS) inlay(3.2, laneZ(g) - 3.35, 12.4, 6.7);
-  inlay(-17, 11.2, 12, 8.8); inlay(-32.5, -5.5, 7.6, 11); inlay(20.5, 7, 13, 13); inlay(-13.6, -11, 9.2, 6); inlay(-19, -9.4, 6, 5.6);
-  for (const r of [4.3, 4.9]) { p.strokeStyle = "#a98a4c"; p.lineWidth = 0.09 * k; p.beginPath(); p.arc(...at(PLACE.hub.x, 0), r * k, 0, Math.PI * 2); p.stroke(); } // Rings around the router.
-  p.fillStyle = "#4a5051"; p.fillRect(...at(X, 22.6), N, 4 * k); // The street.
-  line("#e4e6e1", 0.3, [X, 22.45], [X + SIZE, 22.45]); line("#e4e6e1", 0.3, [X, 26.75], [X + SIZE, 26.75]);
-  p.setLineDash([1.4 * k, 1.1 * k]); line("rgba(255,255,255,.75)", 0.13, [X, 24.6], [X + SIZE, 24.6]); p.setLineDash([]);
-  for (let i = 0; i < 7; i++) line("rgba(255,255,255,.85)", 0.42, [-1.8 + i * 0.9, 22.9], [-1.8 + i * 0.9, 26.3]); // A crossing for people.
-  text("SHOP", -28.7, 4.6, 1.1); text("KAFKA", -14.4, 19, 1.1); text("REDIS", -9, -5.75, 0.9); text("MONEY CHECK", 27, 19.1, 0.95);
-  inlay(-15, 38.6, 30, 15); text("ONE BUNDLE = ONE LOST PAYMENT", 0, 52.3, 1.1);
+  const text = (words: string, x: number, z: number, size: number) => { p.fillStyle = "rgba(60,48,36,.62)"; p.font = `700 ${size * k}px "Anek Latin Variable", sans-serif`; p.textAlign = "center"; p.textBaseline = "middle"; p.fillText(words, ...at(x, z)); }; // Letters painted on the tiles.
+  const yard = (x: number, z: number, w: number, d: number) => {
+    p.fillStyle = "#d5d3cc"; p.fillRect(...at(x - 0.35, z - 0.35), (w + 0.7) * k, (d + 0.7) * k); // The edge.
+    for (let i = 0; i < w / 1.6; i++) for (let j = 0; j < d / 1.6; j++) { p.fillStyle = (i + j) % 2 ? "#cbbfae" : "#bdb09e"; p.fillRect(...at(x + i * 1.6, z + j * 1.6), Math.min(1.6, w - i * 1.6) * k, Math.min(1.6, d - j * 1.6) * k); }
+  };
+  for (const g of GATEWAYS) yard(3.2, laneZ(g) - 3.35, 12.8, 6.7);
+  yard(-17, 10.6, 12, 9.4); yard(-32.5, -5.5, 11, 11.4); yard(20.5, 7, 13, 13); yard(-13.6, -11, 9.2, 6.8); yard(-19, -9.4, 6, 7.4); yard(24.6, -9.2, 9.6, 14.6); yard(-4.4, 14.4, 5.8, 5.2); yard(-15, 38.6, 30, 15);
+  p.fillStyle = "#d5d3cc"; p.beginPath(); p.arc(...at(PLACE.hub.x, 0), 5 * k, 0, 7); p.fill(); // The square around the router.
+  text("SHOP", -28.7, 4.6, 1.1); text("KAFKA", -14.4, 18.7, 1.1); text("REDIS", -9, -5.2, 0.9); text("MONEY CHECK", 27, 19.1, 0.95); text("ONE BUNDLE = ONE LOST PAYMENT", 0, 52.3, 1.1);
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map }));
-  floor.position.set(X + SIZE / 2, 0, Z + SIZE / 2);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map, alphaTest: 0.5 }));
+  floor.position.set(X + SIZE / 2, 0.02, Z + SIZE / 2);
   floor.receiveShadow = true;
   return floor;
 }
 
-export function ground(scene: THREE.Scene) { // Plaza, skyline, trees, lamps, people and a cash van.
-  const flat = (w: number, d: number, color: number, y: number, z = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color })); m.position.set(0, y, z); scene.add(m); };
-  flat(500, 500, COLOR.floor, -0.04); flat(500, 4, COLOR.street, -0.02, 24.6);
-  scene.add(paving());
-
-  const city = new Model(); // The skyline: pale, so it stays behind the banks.
-  const house = (x: number, z: number, w: number, d: number, h: number, n: number) => {
-    const wall = [0xe4e6e1, 0xd8dbd6, 0xeceae3, 0xd2d6d2][n % 4], glass = [0xc3cac7, 0xb9c2bf, 0xccd1cd][n % 3];
-    city.box(w, h, d, wall, x, 0, z).box(w * 0.92, 0.3, d * 0.92, glass, x, h, z).box(w * 0.4, 1.2, d * 0.4, wall, x - w * 0.15, h, z);
-    if (n % 2) for (let y = 1.4; y < h - 0.8; y += 1.5) city.box(w + 0.06, 0.8, d + 0.06, glass, x, y, z); // Long window bands,
-    else for (let i = 0; i < Math.floor(w / 1.1); i++) city.box(0.5, h - 2.2, d + 0.06, glass, x - w / 2 + 0.85 + i * 1.1, 1.4, z).box(w + 0.06, h - 2.2, 0.5, glass, x, 1.4, z - d / 2 + 0.85 + (i % Math.floor(d / 1.1)) * 1.1); // or tall windows.
-  };
-  for (let i = 0, x = -44; x < 42; i++) { const w = 5 + chance(i + 40) * 4; house(x + w / 2, -27 - chance(i) * 3, w, 6, 7 + chance(i + 20) * 13, i); x += w + 0.8; }
-  for (let i = 0, x = -58; x < 58; i++) { const w = 7 + chance(i + 70) * 5; house(x + w / 2, -39, w, 7, 14 + chance(i + 90) * 16, i + 1); x += w + 1.4; }
-  for (let i = 0, z = -22; z < 18; i++) { const d = 5 + chance(i + 10) * 3; house(44, z + d / 2, 6, d, 5 + chance(i + 30) * 6, i + 2); z += d + 0.9; }
-  const back = new THREE.Mesh(city.shape(), PAINT);
-  back.receiveShadow = true;
-  scene.add(back);
-
+export function ground(scene: THREE.Scene) { // The yards, benches, and a parked cash van. The town around them is in town.ts.
+  scene.add(yards());
   const m = new Model();
-  for (const [x, z] of [[-34, -14], [-26, -17], [-17, -18], [-3, -18], [21.5, -11], [21.5, -18], [28, -14], [35, -8], [35, 2], [-34, 12], [-24, 15], [17, 20.3], [36, 20], [-24, 30], [-10, 30], [10, 30], [24, 30]]) tree(m, x, z, 0.9 + chance(x) * 0.5);
-  for (const [x, z] of [[-30, 20.6], [-14, 20.9], [8, 20.6], [31, 20.9], [-20, -14.5], [13, -20]]) m.tube(0.28, 0.35, COLOR.dark, x, 0, z).tube(0.07, 4.6, COLOR.dark, x, 0, z, 0.05, 10).tube(0.16, 0.12, COLOR.brass, x, 4.6, z).add(new THREE.SphereGeometry(0.34, 16, 12), COLOR.lamp, x, 5, z); // Street lamps.
-  for (const [x, z] of [[-29, -12], [-20, 17.5], [27, -9.5], [2, 20.4]]) { m.box(2.4, 0.12, 0.7, COLOR.wood, x, 0.5, z); for (const s of [-0.9, 0.9]) m.box(0.2, 0.5, 0.6, COLOR.dark, x + s, 0, z); } // Benches.
-  person(m, 20.8, 4.8, 0.4); person(m, -20.4, 4.6, 2.4, COLOR.rust); person(m, 1.6, 18.6, 1.1, COLOR.pine); person(m, 21.6, 19, 2.2, COLOR.rust); person(m, -27, 16.6, 0.6); person(m, -1, 24.2, 1.5, COLOR.pine);
+  for (const [x, z] of [[-29, -12], [-20, 17.5], [27, -13.5], [2, 20.2]]) { m.box(2.4, 0.12, 0.7, COLOR.wood, x, 0.5, z).box(2.4, 0.5, 0.1, COLOR.wood, x, 0.7, z - 0.35); for (const s of [-0.9, 0.9]) m.box(0.2, 0.5, 0.6, COLOR.dark, x + s, 0, z); }
+  somebody(m, 26, 5.6, 0.4, 0x8f5bd0); somebody(m, 1.8, 17, 1.1, COLOR.pine);
 
-  const t = new Model(); // An armoured cash van on the street.
+  const t = new Model(); // An armoured cash van 
   t.box(4.6, 2.2, 2.2, COLOR.dark, 0, 0.7).box(4.66, 0.4, 2.26, COLOR.act, 0, 1.45).box(4.5, 0.12, 2, COLOR.steel, 0, 2.9).box(1.5, 1.75, 2.1, COLOR.dark, 3, 0.7).box(1.1, 0.8, 2.1, COLOR.dark, 4.2, 0.7).box(0.08, 0.7, 1.7, COLOR.glass, 3.74, 1.6).box(0.7, 0.55, 2.14, COLOR.glass, 3.2, 1.7).box(0.12, 0.35, 2.1, COLOR.steel, 4.78, 0.55).box(0.5, 0.3, 2.24, COLOR.glass, -1, 2.1);
   for (const x of [-1.4, 3.7]) for (const z of [-0.95, 0.95]) t.add(new THREE.CylinderGeometry(0.48, 0.48, 0.34, 20).rotateX(Math.PI / 2), 0x23292a, x, 0.48, z).add(new THREE.CylinderGeometry(0.22, 0.22, 0.38, 12).rotateX(Math.PI / 2), COLOR.shade, x, 0.48, z);
   for (const z of [-0.8, 0.8]) t.box(0.06, 0.2, 0.32, COLOR.lamp, 4.76, 1, z);
   const van = t.mesh();
-  van.position.set(13, 0, 25.6);
+  van.position.set(29, 0, -10.6);
   scene.add(m.mesh(), van);
 }
 
@@ -89,7 +59,7 @@ export function shop(scene: THREE.Scene) { // Where payments come from.
   m.box(1.5, 0.7, 1.1, COLOR.wall, -1, 4.2, -1.8).tube(0.4, 0.06, COLOR.dark, -1, 4.9, -1.8);
   m.box(1.9, 0.2, 1, COLOR.wall, 4.2, 0, -2.3).add(new THREE.BoxGeometry(1.5, 2.9, 0.5), COLOR.dark, 4.2, 1.6, -2.3, -0.22).add(new THREE.BoxGeometry(1.2, 0.85, 0.08), 0xd7efe2, 4.2, 2.35, -2.2, -0.22); // A giant card terminal: here a payment begins.
   for (let i = 0; i < 12; i++) m.add(new THREE.BoxGeometry(0.3, 0.2, 0.1), i === 9 ? COLOR.bad : i === 11 ? COLOR.good : COLOR.shade, 3.8 + (i % 3) * 0.4, 1.62 - Math.floor(i / 3) * 0.29, -2.02 + Math.floor(i / 3) * 0.065, -0.22);
-  person(m, 4.8, 3, 3.1, COLOR.rust); person(m, 6, -3, 2.2, COLOR.pine);
+  somebody(m, 6, -3.4, 2.2, COLOR.pine);
   const mesh = m.mesh();
   mesh.position.set(PLACE.shop.x - 3.6, 0, 0);
   scene.add(mesh);
@@ -107,6 +77,7 @@ export class Gate { // Every payment is saved in Postgres before a gateway is ca
     m.box(5.4, 0.3, 2, COLOR.shade, 0, 0, -6).box(5, 3.7, 1.5, COLOR.dark, 0, 0.3, -6).box(5.3, 0.3, 1.8, COLOR.wall, 0, 4, -6).box(5.34, 0.08, 1.84, COLOR.brass, 0, 4.3, -6);
     for (let i = 0; i < 48; i++) { const [x, y] = [-2.1 + (i % 8) * 0.6, 0.45 + Math.floor(i / 8) * 0.58]; m.box(0.54, 0.52, 0.06, i % 5 ? COLOR.steel : 0x8f9693, x, y, -5.23).tube(0.05, 0.08, COLOR.brass, x + 0.14, y + 0.22, -5.17, 0.05, 8); } // 48 little doors.
     const mesh = m.mesh();
+    mesh.scale.y = 1.16; // High enough for somebody who carries a card.
     this.drawer = new Model(false).box(0.52, 0.5, 0.9, COLOR.brass, 0, -0.25, -0.45).box(0.4, 0.3, 0.02, COLOR.act, 0, -0.15, 0.01).mesh();
     this.beam = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.2).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ color: COLOR.good, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
     mesh.position.x = this.beam.position.x = PLACE.gate.x; this.beam.position.y = 1.7;
@@ -116,7 +87,7 @@ export class Gate { // Every payment is saved in Postgres before a gateway is ca
   update(dt: number) {
     this.flash -= this.flash * near(3, dt);
     (this.beam.material as THREE.MeshBasicMaterial).opacity = 0.08 + this.flash * 0.6;
-    this.drawer.position.set(PLACE.gate.x - 2.1 + (this.count % 8) * 0.6, 0.71 + (Math.floor(this.count / 8) % 6) * 0.58, -5.3 + this.flash * 0.75);
+    this.drawer.position.set(PLACE.gate.x - 2.1 + (this.count % 8) * 0.6, 0.82 + (Math.floor(this.count / 8) % 6) * 0.673, -5.3 + this.flash * 0.75);
   }
 }
 
@@ -128,8 +99,8 @@ export class Hub { // The router: a round hall. Its brass arrow turns to the gat
   private words = "";
   constructor(scene: THREE.Scene) {
     const m = new Model();
-    m.tube(3.7, 0.14, COLOR.shade, 0, 0, 0, 3.7, 56).tube(3.45, 0.14, COLOR.wall, 0, 0.14, 0, 3.45, 56).tube(2.1, 0.22, COLOR.dark, 0, 0.28, 0, 2, 48).add(new THREE.TorusGeometry(2.02, 0.05, 8, 56).rotateX(Math.PI / 2), COLOR.brass, 0, 0.5);
-    for (const a of [55, 90, 125, 235, 270, 305]) { const x = Math.cos(a * Math.PI / 180) * 3, z = Math.sin(a * Math.PI / 180) * 3; m.box(0.6, 0.14, 0.6, COLOR.shade, x, 0.28, z).tube(0.2, 2.9, COLOR.wall, x, 0.42, z, 0.17, 16).tube(0.18, 0.14, COLOR.brass, x, 3.2, z, 0.26, 16); } // Columns, away from the rails.
+    m.tube(3.7, 0.14, COLOR.shade, 0, 0, 0, 3.7, 56).tube(3.45, 0.14, COLOR.wall, 0, 0.14, 0, 3.45, 56).tube(2.1, 0.05, COLOR.dark, 0, 0.28, 0, 2.05, 48).add(new THREE.TorusGeometry(2.06, 0.04, 8, 56).rotateX(Math.PI / 2), COLOR.brass, 0, 0.33);
+    for (const a of [55, 90, 125, 235, 270, 305]) { const x = Math.cos(a * Math.PI / 180) * 3, z = Math.sin(a * Math.PI / 180) * 3; m.box(0.6, 0.14, 0.6, COLOR.shade, x, 0.28, z).tube(0.2, 2.9, COLOR.wall, x, 0.42, z, 0.17, 16).tube(0.18, 0.14, COLOR.brass, x, 3.2, z, 0.26, 16); } // Columns, away from the roads.
     const ring = new THREE.RingGeometry(2.55, 3.35, 64).rotateX(-Math.PI / 2); // An open roof, so the cards stay visible.
     m.add(ring, COLOR.wall, 0, 3.98, 0).add(new THREE.CylinderGeometry(3.35, 3.35, 0.12, 64, 1, true), COLOR.brass, 0, 3.4, 0).add(new THREE.CylinderGeometry(3.42, 3.42, 0.08, 64, 1, true), COLOR.brass, 0, 3.98, 0);
     for (const a of [0, 1, 2]) { const x = Math.cos(a * 2.094 + 1.57) * 2.6, z = Math.sin(a * 2.094 + 1.57) * 2.6; m.rod([x, 3.9, z], [0, 4.25, 0], 0.045, COLOR.dark); } // The arrow stands on three thin arms.
@@ -193,7 +164,7 @@ export class Kafka { // The event store, as a post office. When it stops, letter
     this.door.position.z = -2.3;
     this.light = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), glow(COLOR.good));
     this.light.position.set(-3.4, 5.1, -1.6);
-    person(m, 5.3, -1.6, 2.6);
+    somebody(m, 5.3, -1.6, 2.6, COLOR.rust);
     g.add(m.mesh(), this.door, this.light);
     this.letters = heap(g, [0, 1, 2, 3].reduce((b, i) => b.box(0.7, 0.11, 0.5, i % 2 ? COLOR.wall : 0xe6dcc3, (chance(i) - 0.5) * 0.05, -0.25 + i * 0.12), new Model(false)).box(0.12, 0.5, 0.53, COLOR.rust, 0, -0.26).shape(), PAINT, 160); // Bundles of letters.
     g.position.copy(PLACE.kafka);

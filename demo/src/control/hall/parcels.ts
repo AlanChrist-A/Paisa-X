@@ -1,9 +1,9 @@
-// WHAT: the bank cards that travel through the district. One card is one payment, and each move is one saved step from the database.
-// HOW: `legs` turns a saved step into a path. The live feed, the replay of one payment and the scroll story all use it.
-// CAREFUL: never add a card that has no payment behind it, apart from the example in the scroll story, which says so.
+// WHAT: the bank cards that travel through the town. One card is one payment, and each move is one saved step from the database.
+// HOW: `legs` turns a saved step into a path. The live feed, and the replay of one payment, both use it.
+// CAREFUL: never add a card that has no payment behind it.
 import * as THREE from "three";
 import { rupees, type Move } from "../api";
-import { above, chute, clamp, COLOR, door, ease, lane, Model, near, PAINT, PLACE, slot, SLOTS, v } from "./kit";
+import { above, BELT_Y, chute, clamp, COLOR, door, ease, lane, Model, near, PAINT, PLACE, slot, SLOTS, v } from "./kit";
 import { FREE } from "./tower";
 
 export type Leg = { path: THREE.Vector3[] | THREE.Curve<THREE.Vector3>; time: number; color: number; say: string; gone?: boolean; curve?: THREE.Curve<THREE.Vector3> };
@@ -16,11 +16,11 @@ export function legs(s: Step, from: THREE.Vector3, place: number | null): Leg[] 
       ...(s.attempt_no === 1 ? [{ path: [PLACE.shop, PLACE.gate], time: 0.8, color: c.move, say: "The shop sends the payment" }, { path: [PLACE.gate, PLACE.hub], time: 0.8, color: c.move, say: "Saved in the database before anything else happens" }] : [{ path: [from, PLACE.hub], time: 0.5, color: c.move, say: "Back at the router for another try" }]),
       { path: belt, time: 1.5, color: c.move, say: `Try ${s.attempt_no}: the router picked ${g}` },
     ];
-    case "AWAITING_CUSTOMER": { const at = place === null ? v(13, 0.75, door(g).z) : slot(g, place); return [{ path: [from, v(7.5, 0.95, door(g).z), v(11, 1.2, at.z), at], time: 1.1, color: c.wait, say: `${g} asked the customer. Waiting for the answer`, gone: place === null }]; }
+    case "AWAITING_CUSTOMER": { const at = place === null ? v(13, 0.75, door(g).z) : slot(g, place); return [{ path: [from, v(7.5, BELT_Y, door(g).z), v(11, 1.2, at.z), at], time: 1.1, color: c.wait, say: `${g} asked the customer. Waiting for the answer`, gone: place === null }]; }
     case "UNKNOWN": return [{ path: [from, v(from.x, 5, from.z), above(g)], time: 1.1, color: c.doubt, say: `No clear reply from ${g}. The money may have moved, so nobody retries` }];
     case "SUCCEEDED": return [
-      { path: [from, v(from.x + 1, from.y + 1.6, from.z), v(17.8, 0.95, from.z)], time: 0.8, color: c.paid, say: `${g} confirmed: the money was taken` },
-      { path: [v(17.8, 0.95, from.z), v(17.8, 0.95, 0), PLACE.vault], time: 1.9, color: c.paid, say: "Paid", gone: true },
+      { path: [from, v(from.x + 1, from.y + 1.6, from.z), v(17.8, BELT_Y, from.z)], time: 0.8, color: c.paid, say: `${g} confirmed: the money was taken` },
+      { path: [v(17.8, BELT_Y, from.z), v(17.8, BELT_Y, 0), PLACE.vault], time: 1.9, color: c.paid, say: "Paid", gone: true },
     ];
     case "FAILED_SAFE": return s.from_state === "INITIATED"
       ? [{ path: [from, v(1, 4.2, from.z * 0.6), PLACE.hub], time: 1.3, color: c.bad, say: `${g} refused. No money moved, so another try is safe` }]
@@ -83,6 +83,7 @@ export class Parcels {
     this.boxes.setColorAt(0, this.tint.set(COLOR.move)); // Creates the colour list.
   }
 
+  show(yes: boolean) { for (const m of [this.boxes, this.bands, this.spots]) m.visible = yes; }
   pick(ray: THREE.Raycaster): string | null { // The payment under the pointer.
     this.boxes.boundingSphere = null; // The cards moved, so measure again.
     const hit = ray.intersectObject(this.boxes)[0];
@@ -158,7 +159,7 @@ export class Parcels {
       this.drawn[n] = p.id;
       this.boxes.setMatrixAt(n, d.matrix); this.bands.setMatrixAt(n, d.matrix);
       this.boxes.setColorAt(n, chosen ? p.color : this.tint.copy(p.color).lerp(FLOOR, this.dim * 0.35));
-      d.position.y = p.at.y < 1.4 && p.place === null ? 0.55 : -1; // Only cards on a rail get a spot.
+      d.position.y = p.at.y < 1.4 && p.place === null ? 0.13 : -1; // Only cards on a road get a spot.
       d.updateMatrix();
       this.spots.setMatrixAt(n++, d.matrix);
     }

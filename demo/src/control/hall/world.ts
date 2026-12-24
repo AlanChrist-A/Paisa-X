@@ -1,10 +1,13 @@
-// WHAT: the 3D bank district: it draws everything, moves the camera, replays single payments, and plays the scroll story.
+// WHAT: the 3D town: it draws everything, moves the camera, replays single payments, and plays the scroll story.
 // HOW: React gives it live numbers and saved steps. It never makes up a payment. `events` tells React what the camera shows.
-// SAFE TO CHANGE: the camera positions in VIEW and TALE, and the times in `direct`.
+// SAFE TO CHANGE: the camera positions in VIEW, and the times in `direct`. The film of the front page is in film.ts.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { Live, Move, Story } from "../api";
-import { Belt, Bits, clamp, COLOR, ease, GATEWAYS, laneZ, near, PAINT, PLACE, v } from "./kit";
+import { film, HERO, PAID, PICKED, SAVED, type Frame } from "./film";
+import { hero, Kid } from "./people";
+import { Town } from "./town";
+import { Belt, Bits, clamp, COLOR, ease, GATEWAYS, laneZ, Model, near, PAINT, PLACE, v } from "./kit";
 import { along, endOf, legs, Parcels, plastic, print, title, type Leg } from "./parcels";
 import { Drone, Gate, ground, Hub, Kafka, RACERS, Redis, Scale, shop, Track, Vault } from "./places";
 import { Tower } from "./tower";
@@ -20,17 +23,7 @@ const VIEW: Record<string, View> = {
   experiments: { look: v(0, 3, 46), off: v(-9, 15, 34) },
 };
 
-const HERO = "bravo"; // The gateway in the scroll story.
-const TALE: { look?: THREE.Vector3; off: THREE.Vector3; to?: THREE.Vector3; sign?: string }[] = [ // The camera of each chapter. Without `look` it follows the card. It glides from `off` to `to`.
-  { look: v(0, 2, 1), off: v(-31, 17, 31) }, // Start.
-  { off: v(-8, 7, 12), sign: "gate" }, // Saved.
-  { off: v(-11, 10, 13), sign: "hub" }, // Sent.
-  { off: v(-12, 3.5, 13), sign: HERO }, // The reply is lost.
-  { off: v(-10, 5, 11), sign: "drone" }, // The recovery worker asks.
-  { off: v(3, 12, 14), to: v(-12, 7, 11), sign: "vault" }, // Paid.
-  { look: v(27, 3.6, 14), off: v(-21, 6, 14.6), sign: "pans" }, // The money check.
-  { look: v(3, 0, 2), off: v(-28, 32, 35) }, // End.
-];
+const DAY = { sky: new THREE.Color(COLOR.field), sun: 2.7, air: 2 }, NIGHT = { sky: new THREE.Color(0x0e1316), sun: 0.16, air: 0.55 }; // The light of the story.
 
 export type Say = { id: string; title: string; text: string } | null; // The caption under the scene.
 export type Reel = { step: number; part: number; playing: boolean }; // Progress of a replay.
@@ -64,7 +57,13 @@ export class World {
   private page = "guide"; private aim = ""; // The open page, and the gateway chosen on it.
   private look = v(0, 0, 0); private lookGo = v(0, 0, 0); private seatGo = v(0, 0, 0);
   private free = false; // The person moved the camera.
-  private tale: number | null = null; // Position in the scroll story: chapter 2.5 is the middle of chapter 2.
+  private tale: number | null = null; // The story on the front page: its time in seconds. null = no story.
+  private frame3: Frame | null = null; // What the film shows now.
+  private kid: Kid; private copy: Kid; private town: Town; // The payment as a person, its copy, and the town around the banks.
+  private night = 0; private beam = new THREE.Group(); // How dark it is, and the street lamp of the story.
+  private air = new THREE.HemisphereLight(0xf4f8ff, 0x9a958c, DAY.air);
+  private lamp = new THREE.PointLight(0xffcf8a, 0, 16, 1.6); // At night, a warm light finds the kid.
+  private born = 0; // Seconds since the buildings started to rise.
   private star: string | null = null; // The payment the camera follows.
   private pinned = false; // It stays on this payment.
   private film = false; // The camera picks payments by itself.
@@ -91,9 +90,8 @@ export class World {
     this.renderer.domElement.setAttribute("aria-hidden", "true"); // Every fact is also in the panel as text.
     host.append(this.renderer.domElement);
 
-    this.scene.background = new THREE.Color(COLOR.field);
-    this.scene.fog = new THREE.Fog(COLOR.field, 95, 260); // Hides the end of the floor.
-    this.scene.add(new THREE.HemisphereLight(0xf4f8ff, 0x9a958c, 1.9));
+    this.scene.fog = new THREE.Fog(COLOR.field, 110, 240); // Hides the end of the town.
+    this.scene.add(this.air, this.lamp);
     this.sun.position.set(-26, 46, 22);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
@@ -113,7 +111,7 @@ export class World {
     line(v(17.8, 0, -15.6), v(17.8, 0, -0.9)); line(v(17.8, 0, 15.6), v(17.8, 0, 0.9)); line(v(16.9, 0, 0), v(26.4, 0, 0)); // Gateways to vault.
     this.parcels = new Parcels(this.scene);
     this.parcels.onPaid = () => this.vault.hit();
-    this.parcels.onRoute = (g) => { this.hub.send(g); this.gate.scan(); };
+    this.parcels.onRoute = (g) => { if (this.tale === null) { this.hub.send(g); this.gate.scan(); } };
     this.parcels.onStart = (p) => { if (this.film && !this.star && !this.focus && this.calm <= 0 && !this.free) this.star = p.id; }; // The next star enters.
 
     this.halo = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.07, 8, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: COLOR.act }));
@@ -121,6 +119,8 @@ export class World {
     this.hero.add(new THREE.Mesh(print(1.5), PAINT)); // The same print, larger.
     this.halo.visible = this.hero.visible = false;
     this.scene.add(this.halo, this.hero);
+    this.kid = hero(this.scene); this.copy = hero(this.scene); this.copy.paint(new THREE.Color(COLOR.bad)); this.town = new Town(this.scene);
+    this.kid.group.visible = this.copy.group.visible = this.beam.visible = false;
 
     for (const t of [...this.towers].reverse()) this.label(t.name, () => v(7.5, Math.max(4.4, t.top * (1 - t.wreck)) + 2.7, laneZ(t.name)), t.name);
     this.label("shop", () => v(-27, 5.6, 0), "", ["guide", "live", "pay"]).textContent = "Shop";
@@ -132,7 +132,7 @@ export class World {
     this.label("drone", () => v(this.drone.at.x, this.drone.at.y + 2, this.drone.at.z), "", ["guide", "payments", "break"]).textContent = "Recovery worker";
     ["Our records", "Gateways really hold"].forEach((name, i) => { this.label(`pans${i}`, () => this.scale.pans[i].getWorldPosition(v(0, 0, 0)).add(v(0, -1, 0)), "", ["money"]).textContent = name; });
     RACERS.forEach(([name], i) => this.label(name, () => v((i - 1) * 9, this.track.height(i) + 0.8, PLACE.track.z), "", ["experiments"]));
-    this.label("star", () => (this.reel ? this.hero : this.halo).position.clone().add(v(0, 2, 0))).className = "sign star";
+    this.label("star", () => this.tale !== null ? this.kid.group.position.clone().add(v(0, 3.5, 0)) : (this.reel ? this.hero : this.halo).position.clone().add(v(0, 2, 0))).className = "sign star";
 
     this.orbit = new OrbitControls(this.camera, this.renderer.domElement);
     Object.assign(this.orbit, { enableDamping: true, maxPolarAngle: 1.45, minDistance: 9, maxDistance: 105, zoomSpeed: 0.7 });
@@ -186,14 +186,14 @@ export class World {
   }
 
   // ---------- The camera ----------
-  show(page: string, aim = "") { // Flies to the part of the district that belongs to a page.
+  show(page: string, aim = "") { // Flies to the part of the town that belongs to a page.
     if (page === this.page && aim === this.aim) return;
     this.page = page; this.aim = aim;
     this.stop();
     this.calm = 3;
     this.release();
   }
-  panel(width: number) { // Keeps the action beside the panel, not under it. Below zero: the text is on the left.
+  panel(width: number) { // Keeps the action beside the panel, not under it.
     if (width === this.side) return;
     clearTimeout(this.cut);
     this.side = width; this.resize();
@@ -206,7 +206,7 @@ export class World {
   next() { this.release(); this.stop(); this.focus = null; this.calm = 0; const open = [...this.parcels.all.values()].filter((p) => p.todo.length); this.star = open.length ? open[open.length - 1].id : null; this.film = !this.still; } // "Follow a payment".
 
   // ---------- Replay of one payment ----------
-  private cast(steps: { type: string; gateway: string; from_state?: string | null; to_state: string }[]) { // Turns saved steps into shots.
+  private cast(steps: Story["steps"]) { // Turns saved steps into shots.
     const shots: Shot[] = [];
     let at = PLACE.shop.clone(), t = 0, no = 0;
     steps.forEach((s, i) => {
@@ -228,19 +228,49 @@ export class World {
     this.star = null; this.pinned = true; this.release();
     this.reel = { ...reel, playing: true, title: title({ amount: story.payment.amount_paise, method: story.payment.method }), id: story.payment.id };
   }
-  tell(at: number | null) { // The scroll story. at = chapter and part of it. null = leave the story.
-    const before = this.tale, tower = this.towers.find((t) => t.name === HERO)!;
-    this.tale = at === null ? null : clamp(at, 0, TALE.length - 0.001);
-    this.orbit.enabled = at === null;
-    if ((before === null) !== (at === null)) this.resize();
-    if (this.tale === null) { tower.snapped = false; if (before !== null) { this.stop(); this.weigh(false, null); this.release(); } return; }
-    if (this.free) this.release();
-    this.reel ??= { ...this.cast([["INITIATED"], ["UNKNOWN", "INITIATED"], ["SUCCEEDED", "UNKNOWN"]].map(([to_state, from_state]) => ({ type: "step", gateway: HERO, to_state, from_state }))), title: "Example payment, ₹499", id: "" };
-    const chapter = Math.floor(this.tale), part = this.still ? 1 : clamp((this.tale - chapter) * 1.35), end = (i: number) => this.reel!.shots[i].to;
-    const marks = [0, 0, end(0), end(2), end(3), end(3), end(5), end(5), end(5)]; // Where the card is when each chapter starts.
-    this.reel.t = marks[chapter] + (marks[chapter + 1] - marks[chapter]) * part;
-    tower.snapped = chapter === 4 || (chapter === 3 && part > 0.3); // Bravo's antenna breaks, and is fine again after the answer.
-    this.weigh(chapter === 6 && part < 0.6, chapter >= 6 ? [49900, 49900] : null);
+  tell(at: number | null) { // The story on the front page. at = its time in seconds. null = leave the story.
+    const before = this.tale;
+    if (at === before) return;
+    this.tale = at;
+    if (at === null || before === null) { // It starts or ends.
+      this.stop(); this.release();
+      this.orbit.enabled = at === null;
+      this.parcels.show(at === null); // The kid is the only payment in the story.
+      if (at === null) this.normal();
+      this.resize();
+    } else {
+      const passed = (moment: number) => before < moment && at >= moment;
+      if (passed(SAVED)) this.gate.scan();
+      if (passed(PICKED)) this.hub.send(HERO);
+      if (passed(PAID)) this.vault.hit();
+    }
+  }
+  private normal() { // Daylight, and no actors.
+    this.frame3 = null;
+    this.towers.find((t) => t.name === HERO)!.snapped = false;
+    this.weigh(false, null);
+    this.kid.group.visible = this.copy.group.visible = this.beam.visible = false;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(2.1, 5.6, 36, 1, true).translate(0, 2.8, 0), new THREE.MeshBasicMaterial({ color: 0xffd37a, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+    this.beam.add(new Model(false).box(0.5, 0.4, 0.5, 0x3a3f42, -1.9, 0).box(0.2, 5.6, 0.2, 0x3a3f42, -1.9, 0).box(2.4, 0.16, 0.2, 0x3a3f42, -0.8, 5.6).box(0.9, 0.16, 0.5, COLOR.lamp, 0, 5.5).mesh(), cone);
+    this.beam.children[0].castShadow = false; this.beam.rotation.y = -0.9; // The post stands beside the kid.
+     this.scene.add(this.beam);
+    this.light(0);
+  }
+  private light(night: number) { // 0 = day, 1 = night.
+    this.night = night; this.scene.fog!.color.lerpColors(DAY.sky, NIGHT.sky, night);
+    this.sun.intensity = DAY.sun + (NIGHT.sun - DAY.sun) * night; this.air.intensity = DAY.air + (NIGHT.air - DAY.air) * night;
+    this.lamp.intensity = 70 * night;
+  }
+  private act() { // Puts everything where the film wants it now.
+    const f = this.frame3 = film(this.tale!, this.size.w / this.size.h), { kid, copy } = f, run = this.still ? 0 : 1;
+    this.kid.pose(kid.at, kid.turn, kid.run * run, kid.step, { huss: f.huss, beat: this.still ? 0 : f.beat }); this.kid.paint(f.color);
+    this.copy.pose(copy.at, copy.turn, copy.run * run, copy.step, { size: copy.size });
+    this.lamp.position.set(kid.at.x + Math.cos(kid.turn) * 2, kid.at.y + 4.4, kid.at.z - Math.sin(kid.turn) * 2); // In front of its face.
+    this.beam.visible = f.night * f.beam > 0.03; this.beam.position.set(kid.at.x, 0, kid.at.z); this.beam.scale.y = Math.max(0.01, f.night * f.beam); // The lamp grows out of the ground when it gets dark.
+    this.towers.find((t) => t.name === HERO)!.snapped = f.snapped;
+    this.weigh(f.count, f.weighed ? [49900, 49900] : null);
+    this.light(f.night);
+    this.aimAt(f.shift, f.lift);
   }
   pause(yes: boolean) { if (this.reel) { this.reel.playing = !yes; if (!yes && this.reel.t >= this.reel.total) this.reel.t = 0; } }
   pace(speed: number) { if (this.reel) this.reel.speed = speed; }
@@ -256,9 +286,8 @@ export class World {
     along(now.leg, ease(clamp((r.t - now.from) / (now.to - now.from))), this.hero.position);
     if (now.unknown && r.t > now.to) this.hero.position.y += Math.sin(this.time * 2.4) * 0.3;
     (this.hero.material as THREE.MeshLambertMaterial).color.lerp(new THREE.Color(now.leg.color), near(6, dt));
-    this.hero.visible = !(now.leg.gone && r.t >= now.to) && (this.tale === null || this.tale >= 0.9);
+    this.hero.visible = !(now.leg.gone && r.t >= now.to);
     this.hero.rotation.y = now.unknown ? this.time : 0;
-    if (this.tale !== null) return this.tale > 3.9 && now.unknown ? this.hero.position : null; // In the story, the page has the words, and the drone waits for its chapter.
     this.speak(r.id, r.title, now.leg.say);
     if (r.playing && r.t >= r.total) { r.playing = false; this.told = 0; } // The end.
     if (this.time - this.told > 0.1) { this.told = this.time; this.events.reel({ step: now.step, part: r.t / r.total, playing: r.playing }); }
@@ -268,13 +297,8 @@ export class World {
   // ---------- Every frame ----------
   private goal() { // Where the camera should be now.
     const star = this.star ? this.parcels.all.get(this.star) : null, hero = this.reel ? this.hero.position : star?.seen, view = VIEW[this.page] ?? VIEW.live;
-    const far = clamp(1.45 / ((this.size.w - Math.abs(this.side)) / this.size.h), 1, 2.1); // Narrow windows need more distance.
-    if (this.tale !== null) { // The scroll story.
-      const { look, off, to = off } = TALE[Math.floor(this.tale)], sway = this.still || !look ? 0 : Math.sin(this.time * 0.15) * 1.5;
-      this.lookGo.copy(look ?? this.hero.position);
-      this.seatGo.lerpVectors(off, to, this.still ? 1 : clamp((this.tale % 1) * 1.35)).multiplyScalar(look ? far : Math.min(far, 1.5)).add(this.lookGo);
-      this.seatGo.x += sway;
-    } else if (hero) { // Follow one payment. Behind the gateways, look from the other side.
+    const far = clamp(1.45 / ((this.size.w - this.side) / this.size.h), 1, 2.1); // Narrow windows need more distance.
+    if (hero) { // Follow one payment. Behind the gateways, look from the other side.
       const s = ease(clamp((hero.x - 5) / 9)) - ease(clamp((hero.x - 18.5) / 6)); // And at the vault, back to the front of its door.
       this.lookGo.copy(hero);
       this.seatGo.set(hero.x + (-13 + 25 * s) * far, hero.y + 9.5 * far, hero.z + 14 * far);
@@ -318,23 +342,26 @@ export class World {
     for (const b of this.belts) b.update(dt, false);
     this.hub.update(dt); this.gate.update(dt); this.kafka.update(dt); this.redis.update(dt); this.vault.update(dt); this.scale.update(dt, this.time); this.track.update(dt); this.bits.update(dt);
     this.parcels.update(dt, this.star);
-    this.direct(dt);
+    this.town.update(this.time, this.night, this.frame3?.cheer ?? 0, this.still);
+    if (this.tale !== null) this.act(); else this.direct(dt);
+    if (this.born < 2.4 || this.still) this.rise(dt);
 
-    const asked = this.reel ? this.roll(dt) : null, star = this.star ? this.parcels.all.get(this.star) : null;
+    const asked = this.frame3?.asked ? this.kid.group.position.clone().add(v(0, 2.2, 0)) : this.reel ? this.roll(dt) : null, star = this.star ? this.parcels.all.get(this.star) : null;
     if (!this.reel) this.speak(star?.id ?? "", star ? title(star) : "", star?.say ?? "");
-    const lost = asked ?? [...this.parcels.all.values()].find((p) => p.state === "UNKNOWN" && !p.todo.length)?.at ?? null; // The payment that waits longest for an answer.
+    const lost = asked ?? (this.tale !== null ? null : [...this.parcels.all.values()].find((p) => p.state === "UNKNOWN" && !p.todo.length)?.at ?? null); // The payment that waits longest for an answer.
     this.drone.update(dt, this.time, lost);
     this.parcels.dim += ((this.reel || star ? 1 : 0) - this.parcels.dim) * near(3, dt);
     this.halo.visible = !!star && star.size > 0.3;
     if (star) { this.halo.position.copy(star.seen); this.halo.scale.setScalar(1 + 0.12 * Math.sin(this.time * 5)); }
 
-    if (this.free) { this.orbit.update(); this.look.copy(this.orbit.target); this.eye.copy(this.camera.position); this.eyeSpeed.set(0, 0, 0); this.lookSpeed.set(0, 0, 0); }
+    if (this.frame3) { this.camera.position.copy(this.frame3.eye); this.camera.lookAt(this.frame3.look); this.eye.copy(this.frame3.eye); this.look.copy(this.frame3.look); this.eyeSpeed.set(0, 0, 0); this.lookSpeed.set(0, 0, 0); } // The film moves the camera itself.
+    else if (this.free) { this.orbit.update(); this.look.copy(this.orbit.target); this.eye.copy(this.camera.position); this.eyeSpeed.set(0, 0, 0); this.lookSpeed.set(0, 0, 0); }
     else {
       this.goal();
       if (this.still) { this.eye.copy(this.seatGo); this.look.copy(this.lookGo); }
       else {
         if (this.eye.lengthSq() === 0) this.eye.copy(this.camera.position);
-        const quick = this.tale !== null ? 0.95 : this.star || this.reel ? 0.75 : 1.15;
+        const quick = this.star || this.reel ? 0.75 : 1.15;
         glide(this.eye, this.seatGo, this.eyeSpeed, quick, dt); glide(this.look, this.lookGo, this.lookSpeed, quick * 0.8, dt);
       }
       this.camera.position.copy(this.eye);
@@ -345,6 +372,11 @@ export class World {
     this.renderer.render(this.scene, this.camera);
     this.place(star || this.reel);
   };
+  private rise(dt: number) { // When the page opens, the bank buildings pop out of the ground, one after the other.
+    this.born = this.still ? 9 : this.born + dt;
+    this.towers.forEach((t, i) => { const x = clamp((this.born - 0.25 - i * 0.16) / 0.8) - 1; t.group.scale.y = Math.max(0.001, 1 + 2.4 * x * x * x + 1.4 * x * x); }); // Goes a little too high, then settles.
+    this.renderer.shadowMap.needsUpdate = true;
+  }
 
   // ---------- Labels, clicks and size ----------
   private label(key: string, at: () => THREE.Vector3, gateway = "", pages?: string[]) {
@@ -356,10 +388,10 @@ export class World {
     return el;
   }
   private place(star: unknown) { // Moves each label over its building.
-    const close = !!star || !!this.focus, taken: { x: number; y: number }[] = [], wide = this.size.w < 960 ? 64 : 92, high = this.size.w < 960 ? 28 : 40, tale = this.tale === null ? null : TALE[Math.floor(this.tale)]; // Signs are smaller on phones.
+    const close = !!star || !!this.focus, taken: { x: number; y: number }[] = [], wide = this.size.w < 960 ? 64 : 92, high = this.size.w < 960 ? 28 : 40, tale = this.frame3?.shot; // Signs are smaller on phones.
     for (const [key, l] of this.labels) {
       const p = l.at().project(this.camera), gatewayLabel = GATEWAYS.includes(key);
-      const page = tale ? (key === "star" ? !tale.look && this.hero.visible : !!tale.sign && key.startsWith(tale.sign)) : key === "star" ? !!star : gatewayLabel ? !["money", "experiments"].includes(this.page) || close : l.pages!.includes(this.page) && !close;
+      const page = tale ? (key === "star" ? !!tale.tag : !!tale.sign && key.startsWith(tale.sign)) : key === "star" ? !!star : gatewayLabel ? !["money", "experiments"].includes(this.page) || close : l.pages!.includes(this.page) && !close;
       const show = page && p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1 && !!l.el.textContent;
       l.el.style.visibility = show ? "visible" : "hidden";
       if (!show) continue;
@@ -372,7 +404,7 @@ export class World {
       } else if (key !== "star" && taken.some((t) => Math.abs(t.x - x) < wide && Math.abs(t.y - y) < high)) l.el.style.visibility = "hidden"; // Gateways go first.
       l.el.style.transform = `translate(-50%, -100%) translate(${x}px, ${y}px)`;
     }
-    const tag = this.labels.get("star")!.el, name = this.reel?.title ?? (this.star ? title(this.parcels.all.get(this.star) ?? { amount: 0, method: "" }) : "");
+    const tag = this.labels.get("star")!.el, name = this.tale !== null ? "Example payment, ₹499" : this.reel?.title ?? (this.star ? title(this.parcels.all.get(this.star) ?? { amount: 0, method: "" }) : "");
     if (tag.textContent !== name) tag.textContent = name;
   }
   private clicks() {
@@ -394,9 +426,13 @@ export class World {
     const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight);
     this.size = { w, h };
     this.renderer.setSize(w, h);
-    this.renderer.setScissor(0, 0, Math.max(1, w - Math.max(0, this.side) + 2), h);
+    this.renderer.setScissor(0, 0, Math.max(1, w - this.side + 2), h);
     this.camera.aspect = w / h;
-    this.camera.setViewOffset(w, h, this.side / 2, this.tale !== null && w < 960 ? h * 0.2 : 0, w, h); // Moves the centre of the picture away from the panel, and up above the text of the story on phones.
+    this.aimAt(0, 0);
+  }
+  private aimAt(shift: number, lift: number) { // Moves the centre of the picture away from the text. shift and lift are only used by the story.
+    const { w, h } = this.size, phone = w < 960;
+    this.camera.setViewOffset(w, h, this.side / 2 - (phone ? 0 : shift * w * 0.2), phone ? lift * h * 0.17 : 0, w, h);
     this.camera.updateProjectionMatrix();
   }
   dispose() {

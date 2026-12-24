@@ -1,23 +1,24 @@
-// WHAT: the map, the colours and the small helpers of the 3D bank district.
+// WHAT: the map, the colours and the small helpers of the 3D town.
 // WHY: every other file in this folder needs the same places and shapes, so they live here once.
-// SAFE TO CHANGE: COLOR. If you move a place in PLACE, the rails and the camera follow it.
+// SAFE TO CHANGE: COLOR. If you move a place in PLACE, the roads and the camera follow it.
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 export const COLOR = {
-  field: 0xcfd2cf, floor: 0xc2c4be, street: 0x4a5051, // Daylight, plaza stone and asphalt.
-  wall: 0xf1f2ee, shade: 0xc5cac6, steel: 0x7d8583, dark: 0x3b4344, deck: 0x3d4446, dead: 0x4b4d4b, // Limestone, metal, the bed of a rail, and a burnt building.
-  pine: 0x2f6655, rust: 0xc2572b, wood: 0xb98a55, act: 0xffc400, brass: 0xc7963c, leaf: 0x6b8a58, glass: 0x9fb4b4, lamp: 0xffe3a3, // Paint, wood, yellow, brass trim, trees, glass, and light behind a window.
+  field: 0xcfeaf7, floor: 0xcbbfae, // The horizon, and the tiles of the yards.
+  wall: 0xf1f2ee, shade: 0xc5cac6, steel: 0x7d8583, dark: 0x3b4344, deck: 0x6d7378, dead: 0x4b4d4b, // Limestone, metal, the surface of a road, and a burnt building.
+  pine: 0x2f8a5b, rust: 0xe2622c, wood: 0xb98a55, act: 0xffc400, brass: 0xc7963c, leaf: 0x3fae45, glass: 0x9fb4b4, lamp: 0xffe3a3, // Paint, wood, yellow, brass trim, plants, glass, and light behind a window.
   move: 0xcf9c60, wait: 0xffc400, paid: 0x17a67f, bad: 0xdd3a2a, doubt: 0xc9379a, good: 0x35d39a, // What the card colours mean, and the "all fine" light.
 };
-export const HUE: Record<string, number> = { alpha: 0x3a7a66, bravo: 0xc9622f, cosmos: 0xeceee8, delta: 0xdba526, echo: 0x66706d }; // The paint of each gateway.
+export const HUE: Record<string, number> = { alpha: 0x2fa866, bravo: 0xf0722a, cosmos: 0xf6f1e4, delta: 0xffc62e, echo: 0x2aa7a0 }; // The paint of each gateway.
 
 export const GATEWAYS = ["alpha", "bravo", "cosmos", "delta", "echo"]; // Order from back to front.
 export const GAP = 7.4; // Distance between two gateways.
 export const laneZ = (name: string) => (Math.max(0, GATEWAYS.indexOf(name)) - 2) * GAP;
 export const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-const BELT_Y = 0.95; // Height of a card on a rail.
+export const BELT_Y = 0.62; // Height of a card above the road.
 export const PLACE = {
   shop: v(-23, BELT_Y, 0), gate: v(-16, BELT_Y, 0), hub: v(-9, BELT_Y, 0), // The way in.
   vault: v(26, BELT_Y, 0), scale: v(27, 0, 14), // Where paid money ends.
@@ -31,7 +32,7 @@ export const above = (g: string) => v(7.5, 9.4, laneZ(g)); // Where a payment wi
 export const SLOTS = 36; // Places on one waiting shelf: 6 wide, 2 deep, 3 high.
 export const slot = (g: string, i: number) => v(12.6 + Math.floor(i / 6) % 2 * 1.25, 0.78 + Math.floor(i / 12) * 1.15, laneZ(g) - 2.45 + (i % 6) * 0.98);
 
-const lanes = new Map<string, THREE.CubicBezierCurve3>(); // The rail from the router to each gateway.
+const lanes = new Map<string, THREE.CubicBezierCurve3>(); // The road from the router to each gateway.
 export function lane(g: string) {
   if (!lanes.has(g)) {
     const end = door(g), start = v(PLACE.hub.x + 1.6, BELT_Y, laneZ(g) * 0.09);
@@ -62,6 +63,7 @@ export class Model { // Collects many coloured shapes into one mesh, so a detail
     return this;
   }
   box(w: number, h: number, d: number, color: number, x = 0, y = 0, z = 0, ry = 0) { return this.add(new THREE.BoxGeometry(w, h, d), color, x, y + h / 2, z, 0, ry); } // Stands on y.
+  soft(w: number, h: number, d: number, color: number, x = 0, y = 0, z = 0, r = 0.05) { return this.add(new RoundedBoxGeometry(w, h, d, 2, r), color, x, y + h / 2, z); } // A box with round edges, like a plastic toy.
   tube(r: number, h: number, color: number, x = 0, y = 0, z = 0, top = r, sides = 20) { return this.add(new THREE.CylinderGeometry(top, r, h, sides), color, x, y + h / 2, z); } // Stands on y.
   rod(a: number[], b: number[], r: number, color: number) { // A round bar between two points.
     const from = v(a[0], a[1], a[2]), to = v(b[0], b[1], b[2]);
@@ -81,20 +83,8 @@ export const PAINT = new THREE.MeshLambertMaterial({ vertexColors: true }); // O
 export const THIN = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); // For plates without thickness.
 export const glow = (color: number) => new THREE.MeshBasicMaterial({ color }); // Lamps: never in shadow.
 
-export function person(m: Model, x: number, z: number, turn = 0, suit: number = COLOR.dark) { // Someone in a suit with a briefcase, to show how big things are.
-  const at = (dx: number, dz: number): [number, number] => [x + dx * Math.cos(turn) + dz * Math.sin(turn), z - dx * Math.sin(turn) + dz * Math.cos(turn)], skin = [0xb97f58, 0x8a5a3c, 0xd9a47c][Math.floor(chance(x + z) * 3)];
-  for (const s of [-0.13, 0.13]) { const [lx, lz] = at(0, s); m.tube(0.1, 0.72, COLOR.dark, lx, 0, lz, 0.12, 8); const [ax, az] = at(0.04, s * 2.4); m.tube(0.07, 0.62, suit, ax, 0.76, az, 0.08, 8); }
-  const [sx, sz] = at(0.19, 0), [bx, bz] = at(0.04, 0.4);
-  m.tube(0.24, 0.68, suit, x, 0.7, z, 0.2, 12).box(0.08, 0.34, 0.12, COLOR.wall, sx, 0.98, sz, turn).box(0.42, 0.3, 0.12, COLOR.wood, bx, 0.38, bz, turn); // Jacket, shirt and briefcase.
-  m.add(new THREE.SphereGeometry(0.17, 12, 10), skin, x, 1.55, z).add(new THREE.SphereGeometry(0.185, 12, 6, 0, Math.PI * 2, 0, 1.35), 0x2b2522, x, 1.58, z);
-}
-export function tree(m: Model, x: number, z: number, size = 1) { // A tree in a round stone planter.
-  m.tube(0.85, 0.5, COLOR.wall, x, 0, z, 0.95, 20).tube(0.8, 0.04, 0x5b4a38, x, 0.48, z, 0.8, 20).tube(0.1 * size, 1.5 * size, 0x6d5138, x, 0.5, z, 0.07 * size, 8);
-  for (let i = 0; i < 4; i++) m.add(new THREE.IcosahedronGeometry((0.62 + chance(x + i) * 0.3) * size, 1), i % 2 ? COLOR.leaf : 0x7d9b66, x + Math.cos(i * 1.9) * 0.45 * size, (2.2 + chance(z + i) * 0.8) * size + 0.3, z + Math.sin(i * 1.9) * 0.45 * size);
-}
-
 let arrows: THREE.CanvasTexture | null = null;
-function arrowPicture() { // The moving arrows on a rail, drawn once.
+function arrowPicture() { // The moving arrows on a road, drawn once.
   if (arrows) return arrows;
   const c = document.createElement("canvas");
   c.width = c.height = 64;
@@ -107,23 +97,21 @@ function arrowPicture() { // The moving arrows on a rail, drawn once.
   return arrows;
 }
 
-export class Belt { // A payment rail: a low stone track that follows a curve. Its arrows show that it is running.
+export class Belt { // A road that payments use. Its arrows show that payments can move.
   group = new THREE.Group();
   speed = 0; // Now.
-  goal = 0; // Wanted. 0 stops the rail.
+  goal = 0; // Wanted. 0 stops the arrows.
   private map: THREE.Texture;
   private marks: THREE.MeshBasicMaterial;
-  private tint = new THREE.Color(COLOR.shade);
+  private tint = new THREE.Color(0xffffff);
 
-  constructor(curve: THREE.Curve<THREE.Vector3>, width = 1.5, bare = 0) { // bare = the first part without sides, where rails split.
+  constructor(curve: THREE.Curve<THREE.Vector3>, width = 2.4) {
     const length = curve.getLength(), n = Math.max(2, Math.ceil(length * 1.5));
     this.map = arrowPicture().clone();
-    this.marks = new THREE.MeshBasicMaterial({ map: this.map, transparent: true, color: COLOR.shade, opacity: 0.8, depthWrite: false });
-    const plates = new Model();
-    for (const s of [-1, 1]) plates.add(this.rail(curve, n, s * (width / 2 + 0.08), 0, 0.44, bare), COLOR.wall).add(this.rail(curve, n, s * (width / 2 + 0.09), 0.44, 0.58, bare), COLOR.brass); // Stone sides with a brass edge.
-    this.group.add(plates.mesh(THIN));
-    this.group.add(this.strip(curve, n, width, 0.5, new THREE.MeshLambertMaterial({ color: COLOR.deck }), length)); // The dark bed.
-    this.group.add(this.strip(curve, n, width * 0.8, 0.53, this.marks, length)); // The arrows.
+    this.marks = new THREE.MeshBasicMaterial({ map: this.map, transparent: true, opacity: 0.85, depthWrite: false });
+    this.group.add(this.strip(curve, n, width + 1.5, 0.05, new THREE.MeshLambertMaterial({ color: 0xd5d3cc }), length)); // Pavements. They lie lower than the road, so roads can meet.
+    this.group.add(this.strip(curve, n, width, 0.08, new THREE.MeshLambertMaterial({ color: COLOR.deck }), length)); // The road.
+    this.group.add(this.strip(curve, n, 1.05, 0.11, this.marks, length)); // The arrows.
   }
 
   private strip(curve: THREE.Curve<THREE.Vector3>, n: number, width: number, y: number, material: THREE.Material, length: number) {
@@ -132,7 +120,7 @@ export class Belt { // A payment rail: a low stone track that follows a curve. I
       const p = curve.getPointAt(i / n), t = curve.getTangentAt(i / n);
       side.set(-t.z, 0, t.x).normalize().multiplyScalar(width / 2); // Points to the right of the way.
       at.push(p.x - side.x, y, p.z - side.z, p.x + side.x, y, p.z + side.z);
-      uv.push((i / n) * length / 1.3, 0, (i / n) * length / 1.3, 1);
+      uv.push((i / n) * length / 1.9, 0, (i / n) * length / 1.9, 1);
       if (i < n) order.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     }
     const g = new THREE.BufferGeometry();
@@ -146,25 +134,10 @@ export class Belt { // A payment rail: a low stone track that follows a curve. I
     return mesh;
   }
 
-  private rail(curve: THREE.Curve<THREE.Vector3>, n: number, side: number, low: number, high: number, bare: number) { // An upright plate along the rail.
-    const at: number[] = [];
-    let last: number[] | null = null;
-    for (let i = Math.ceil(bare * n); i <= n; i++) {
-      const p = curve.getPointAt(i / n), t = curve.getTangentAt(i / n), now = [p.x - t.z * side, p.z + t.x * side];
-      if (last) at.push(last[0], low, last[1], now[0], low, now[1], last[0], high, last[1], now[0], low, now[1], now[0], high, now[1], last[0], high, last[1]);
-      last = now;
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
-    g.setAttribute("uv", new THREE.Float32BufferAttribute(new Array((at.length / 3) * 2).fill(0), 2));
-    g.computeVertexNormals();
-    return g;
-  }
-
   update(dt: number, stopped: boolean) {
     this.speed += (this.goal - this.speed) * near(3, dt);
     this.map.offset.x = (this.map.offset.x - this.speed * dt) % 1;
-    this.marks.color.lerp(this.tint.set(stopped ? COLOR.bad : COLOR.shade), near(5, dt)); // Red arrows: closed.
+    this.marks.color.lerp(this.tint.set(stopped ? COLOR.bad : 0xffffff), near(5, dt)); // Red arrows: closed.
   }
 }
 

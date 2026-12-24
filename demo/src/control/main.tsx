@@ -1,4 +1,4 @@
-// WHAT: the Control Room shell: the 3D bank district behind everything, the panel of the open page, and the menu.
+// WHAT: the Control Room shell: the 3D town behind everything, the panel of the open page, and the menu.
 // HOW: asks the server for the live numbers and the newest payment steps once a second. The part after # in the address picks the page.
 // SAFE TO CHANGE: the menu names.
 import { StrictMode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -13,7 +13,7 @@ import "./style.css";
 import { Tale } from "./tale";
 
 const MENU = { live: "Live", pay: "Pay", break: "Break", money: "Money" }; // Always visible: what most visitors come for.
-const MORE = { payments: "All payments", experiments: "Experiments", guide: "Guide", home: "The scroll story" }; // Behind "More".
+const MORE = { payments: "All payments", experiments: "Experiments", guide: "Guide", home: "In this town" }; // Behind "More".
 const PAGES = { ...MENU, ...MORE };
 
 function useHall() { // Creates the 3D scene once and listens to it.
@@ -90,7 +90,7 @@ function App() {
   useEffect(() => { if (hall && live) hall.update(live); }, [hall, live]);
   useEffect(() => { hall?.show(page === "payments" && id ? "story" : page in PAGES ? page : "home", id); hall?.movie(page === "live"); setReel(null); panel.current?.scrollTo(0, 0); scrollTo(0, 0); }, [hall, page, id, setReel]);
   useLayoutEffect(() => { // Tells the camera how much of the scene the panel covers.
-    const measure = () => { const wide = matchMedia("(min-width: 60rem)").matches; hall?.panel(!wide ? 0 : story ? -innerWidth * 0.4 : open && ready ? panel.current?.offsetWidth ?? 0 : 0); };
+    const measure = () => { const wide = matchMedia("(min-width: 60rem)").matches; hall?.panel(wide && !story && open && ready ? panel.current?.offsetWidth ?? 0 : 0); };
     measure();
     addEventListener("resize", measure);
     return () => removeEventListener("resize", measure);
