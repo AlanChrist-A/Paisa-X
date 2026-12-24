@@ -74,7 +74,7 @@ const SHOTS: Shot[] = [ // Each shot starts at `t` and the camera glides into it
   { t: from(4), eye: (_, t) => mix(v(-19, 15, 13), v(-16, 13, 13), slide(t, from(4), from(5))), look: () => v(1, 0.5, -3.5) }, // The careless town.
   { t: from(5) - 0.1, eye: (_, t) => mix(v(-3, 1.6, -1.4), v(-2.4, 1.3, -3), slide(t, from(5), from(6))), look: () => v(4.6, 3.3, Z), near: true, sign: "drone" }, // Somebody goes to ask.
   { t: from(6) - 0.1, eye: () => v(-1.6, 2.6, -4.2), look: () => v(4.3, 2.3, Z), near: true, tag: true }, // Yes.
-  { t: JUMP - 0.1, eye: (k) => by(k, 3, 11, 13), look: (k) => by(k, 0.5, 1, 0), near: true, blend: 0.9, tag: true }, // Over the bank and into the vault.
+  { t: JUMP - 0.45, eye: (k) => by(k, 3, 11, 13), look: (k) => by(k, 0.5, 1, 0), near: true, blend: 0.6, tag: true }, // Over the bank and into the vault.
   { t: from(7) + 0.1, eye: (_, t) => mix(v(9.5, 6.6, 25), v(12, 5.6, 24.5), slide(t, from(7), from(8))), look: () => v(26, 3.7, 13.4), sign: "pans" }, // The money check.
   { t: from(8) - 0.2, eye: (k) => by(k, -0.7, 1.9, 3.4), look: (k) => by(k, 0, 1.6, 0), near: true }, // "So go on."
   { t: from(8, 3), eye: (_, t) => { const a = 2.25 + 0.3 * slide(t, from(8, 3), LENGTH); return v(3 + Math.cos(a) * 45, 33, 2 + Math.sin(a) * 45); }, look: () => v(3, 1, 1), blend: 3 }, // The whole town.
