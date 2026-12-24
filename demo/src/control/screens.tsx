@@ -2,7 +2,7 @@
 // WHY: each page answers one question an interviewer may ask, using live data.
 // SAFE TO CHANGE: texts and the ready-made failures in SCENARIOS.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { call, clock, REALLY, rupees, STATE, STEP, type Answer, type Bar, type Experiments, type Live, type LoadRow, type Money, type Options, type Payment, type Story } from "./api";
+import { call, clock, either, REALLY, rupees, STATE, STEP, type Answer, type Bar, type Experiments, type Live, type LoadRow, type Money, type Options, type Payment, type Story } from "./api";
 import type { Reel, World } from "./hall/world";
 import { Choices, Head, Tag } from "./parts";
 
@@ -81,7 +81,7 @@ export function LivePage(shared: Shared) {
   const flip = async (name: string) => { setBusy(name); await run(`services/${name}/${live.services[name] ? "stop" : "start"}`); setBusy(""); };
   return (
     <>
-      <Head title="Live">Every parcel in the hall is a real payment moving through Paisa-X. Click one to see its story, or click a gateway to break it.</Head>
+      <Head title="Live">{either("Every parcel in the hall is a real payment moving through Paisa-X.", "Every parcel in the hall is one simulated payment, following the same rules as the real system.")} Click one to see its story, or click a gateway to break it.</Head>
       {!live.rate && <button className="main big" onClick={() => run("traffic", "POST", { per_second: 3 })}>Start 3 payments per second</button>}
       <h2>Gateways, last minute</h2>
       <Lanes {...shared} />
@@ -96,11 +96,11 @@ export function LivePage(shared: Shared) {
           </dl>
           <p className="note">Some payments fail even when every gateway works, because simulated customers decline or give up.</p>
         </section>
-      <h2>Programs running now</h2>
+      <h2>{either("Programs running now", "Programs, simulated here")}</h2>
       <ul className="parts">
         {Object.entries(live.services).map(([name, on]) => (
           <li key={name} className={on ? "" : "off"}>
-            <span><b>{HELPERS[name]}</b><small>{busy === name ? (on ? "Stopping" : "Starting, up to a minute") : on ? "Running" : "Stopped"}</small></span>
+            <span><b>{HELPERS[name]}</b><small>{busy === name ? (on ? "Stopping" : either("Starting, up to a minute", "Starting")) : on ? "Running" : "Stopped"}</small></span>
             {(name === "kafka" || name === "redis") && <button disabled={!!busy} onClick={() => flip(name)}>{on ? "Stop" : "Start"}</button>}
           </li>
         ))}
@@ -144,7 +144,7 @@ export function PayPage({ options, test = "once", run, hall, sync }: Shared & { 
 
   return (
     <>
-      <Head title="Make a payment">Press Pay and the camera follows your payment. This form calls the same API a shop would use.</Head>
+      <Head title="Make a payment">Press Pay and the camera follows your payment. {either("This form calls the same API a shop would use.", "It follows the rules of the real API, inside your browser.")}</Head>
         <form onSubmit={submit}>
           <label className="amount">Amount<span>₹<input required type="number" min="0.02" max="1000000" step="0.01" inputMode="decimal" value={form.rupees} onChange={(e) => set({ rupees: e.target.value })} /></span></label>
           <Choices label="Payment method" items={options.methods.map((m) => [m, m])} value={form.method} onPick={(method) => set({ method })} />

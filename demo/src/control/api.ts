@@ -25,7 +25,11 @@ export type Money = {
 export type LoadRow = { rate: number; done: number; median: number; p95: number; failed: number; ok: boolean };
 export type Experiments = { replay: { summary: Record<string, Record<string, { success_pct: number; regret: number }>> } | null; load: Record<string, LoadRow[]> };
 
+export const IN_BROWSER = import.meta.env.MODE !== "control"; // The public page has no server. `npm run build:control` makes the page that talks to the real system.
+export const either = (real: string, browser: string) => (IN_BROWSER ? browser : real); // CAREFUL: never let the public page claim that something real is running.
+
 export async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  if (IN_BROWSER) return (await import("./browser")).ask(path, method, body) as Promise<T>;
   const r = await fetch(`/api/${path}`, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
   const data = await r.json().catch(() => null);
   if (!r.ok) throw new Error(typeof data?.detail === "string" ? data.detail : "The server refused that input."); // Shown to the user as is.

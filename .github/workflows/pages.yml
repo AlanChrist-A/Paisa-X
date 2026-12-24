@@ -1,4 +1,4 @@
-# WHAT: builds the "Kill a Gateway" demo and publishes it on GitHub Pages, which is free.
+# WHAT: builds the Control Room that runs inside a browser and publishes it on GitHub Pages, which is free.
 # WHEN: the demo changes on main, or you start it by hand from the Actions tab.
 # ONE-TIME SETUP: repository Settings > Pages > Source: "GitHub Actions".
 name: pages
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: 24
-      - run: npm ci && npm run build
+      - run: npm ci && npm test && npm run build
         working-directory: demo
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf  # v5.0.1
         with:

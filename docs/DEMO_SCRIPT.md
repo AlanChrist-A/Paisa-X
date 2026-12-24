@@ -2,7 +2,7 @@
 
 **Before the interview:** close heavy programs, run `uv run paisa up`, open http://127.0.0.1:8088 and press **3** at **Payments per second** in the bottom bar. Wait two minutes, so the charts have data.
 
-**Sharing it with a recruiter:** the Guide is the first screen. It starts the same tour, step by step, explains the words used, and says what is real and what is simulated.
+**Sharing it with a recruiter:** send the public link. It is the same page, but it runs as a simulation in their browser, so say that. In the interview, show the real one on your laptop. In both, the Guide is the first screen. It starts the same tour, step by step, explains the words used, and says what is real and what is simulated.
 
 | Step | Do | Say |
 |---|---|---|

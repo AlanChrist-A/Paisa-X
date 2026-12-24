@@ -3,7 +3,7 @@
 // SAFE TO CHANGE: the menu names and traffic speeds.
 import { StrictMode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { call, type Live, type Move, type Options } from "./api";
+import { call, either, IN_BROWSER, type Live, type Move, type Options } from "./api";
 import "@fontsource-variable/anek-latin/wdth.css"; // The typeface, stored with the page. It works offline.
 import { GuidePage, makeTour } from "./guide";
 import { World, type Reel, type Say } from "./hall/world";
@@ -101,8 +101,8 @@ function App() {
   return (
     <div className={open ? "shell" : "shell wide"}>
       <div className="stage" ref={host} />
-      <a className="brand" href="#guide" aria-label="Paisa-X guide"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16h7c7 0 6-9 13-9h6M10 16c7 0 6 9 13 9h6M10 16h19" /></svg>Paisa-X</a>
-      {!shared && <main className="loading"><h1>Paisa-X Control Room</h1><p role="status">{offline ? "Cannot reach the server. Is `uv run paisa up` still running?" : "Connecting to the running system"}</p></main>}
+      <a className="brand" href="#guide" aria-label="Paisa-X guide"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16h7c7 0 6-9 13-9h6M10 16c7 0 6 9 13 9h6M10 16h19" /></svg>Paisa-X{IN_BROWSER && <small>Simulation in your browser</small>}</a>
+      {!shared && <main className="loading"><h1>Paisa-X Control Room</h1><p role="status">{offline ? "Cannot reach the server. Is `uv run paisa up` still running?" : either("Connecting to the running system", "Opening the hall")}</p></main>}
       {shared && <>
         <div className="over">
           {hall && <div className="tools">

@@ -219,6 +219,8 @@
 
 **Build:** one React page showing payments flowing through gateways. Click to break one, watch failures rise, watch traffic move, and see payments saved versus fixed routing with the audit status beside it. The public version plays a **recorded run**, so hosting is free and always works.
 
+**Changed on 2026-12-24:** the recorded page was replaced by the Control Room itself, running on simulated parts inside the browser ([decision 0012](decisions/0012-control-room.md)).
+
 **✅ Done when:** a public link works on a phone, and there is a 2-minute video.
 
 ---

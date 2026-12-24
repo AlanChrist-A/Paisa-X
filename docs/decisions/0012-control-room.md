@@ -21,7 +21,7 @@ The whole site is one 3D warehouse. A parcel is one payment, a container tower i
 | Choice | Reason | Trade-off |
 |---|---|---|
 | A separate process, not new routes in the payment API | Buttons that break things must never exist in the real API | One more process |
-| Listens on this laptop only, and checks the Host and Origin headers | Another website open in the browser must not be able to press the buttons | It cannot be shared by link. The recorded demo page is for that |
+| Listens on this laptop only, and checks the Host and Origin headers | Another website open in the browser must not be able to press the buttons | It cannot be shared by link. The public version is for that |
 | The money check reads our database before the ledger, and tries up to 3 times | Payments keep moving during the check, so a gap can be a timing effect | A check takes a few seconds |
 | Live traffic is limited to 10 per second and stops after 15 minutes | It cannot overload the laptop or run all night | Not a load test. Use `load/run.py` |
 | The page updates by asking about once a second | Simple, and it recovers by itself | Numbers can be a second or two old |
@@ -30,6 +30,16 @@ The whole site is one 3D warehouse. A parcel is one payment, a container tower i
 | `/api/moves` sends the saved steps of real payments, and the hall only draws those | The picture is proof, not decoration | A parcel moves about a second after the real step. The feed repeats the last 100 steps, because a row with a lower ID can appear late |
 | Every fact in the hall is also text in the panel | Screen readers and people who asked for less motion get the same information | Two places to keep correct |
 | The typeface (Anek Latin, open licence) is stored with the page | It works without internet in an interview | About 100 KB |
+
+## One page, two ways to run it
+
+| | On the laptop (`npm run build:control`) | Public link (`npm run build`) |
+|---|---|---|
+| Behind the page | The real API, Postgres, Kafka, Redis and workers | `demo/src/control/browser.ts`, a small copy of the rules that runs in the visitor's browser |
+| Why | Proof that the real system works | GitHub Pages is free and only serves files. A shared server would cost money, and one visitor could break it for the others |
+| Label | None | "Simulation in your browser", and the Guide says what is real |
+
+**Trade-off:** the main rules exist twice, in Python and in TypeScript. `demo/browser.test.ts` checks the money rules under all 12 failures, and `tests/test_export.py` checks that gateway settings and saved results are the same. The copy leaves out crash recovery, the health scores shared through Redis, and the learning router.
 
 ## Bugs found by using it
 

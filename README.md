@@ -25,7 +25,7 @@ uv run paisa down               # stop everything and free RAM
 ```
 
 **Open these:**
-- **Control Room: http://127.0.0.1:8088** (starts with a guided tour; make payments, break gateways, check the money; [demo script](docs/DEMO_SCRIPT.md))
+- **Control Room: http://127.0.0.1:8088** (the same page also runs without any server, as a simulation in the browser, for the public link; starts with a guided tour; make payments, break gateways, check the money; [demo script](docs/DEMO_SCRIPT.md))
 - API docs: http://127.0.0.1:8000/docs
 - Grafana dashboard: http://127.0.0.1:3000
 - Prometheus: http://127.0.0.1:9090

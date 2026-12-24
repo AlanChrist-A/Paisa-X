@@ -29,6 +29,7 @@ code { font: .8125em/1.4 "Cascadia Mono", Consolas, monospace; overflow-wrap: an
 /* The shell: hall, panel, control bar. */
 .stage { position: fixed; inset: 0 0 var(--bar); overflow: hidden; } .stage canvas { display: block; cursor: grab; touch-action: none; } .stage canvas:active { cursor: grabbing; }
 .brand { position: fixed; z-index: 2; top: 1.25rem; left: 1.5rem; display: flex; align-items: center; gap: .5rem; padding: .3rem .8rem .3rem .6rem; border-radius: 8px; background: var(--panel); color: var(--ink); font-size: 1.625rem; font-weight: 740; font-stretch: 78%; line-height: 1; text-decoration: none; }
+.brand small { padding-left: .5rem; font-size: .8125rem; font-weight: 560; font-stretch: 100%; }
 .brand svg { width: 2rem; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; }
 .dock { position: fixed; z-index: 2; inset: 0 0 var(--bar) auto; width: var(--dock); padding: 1.75rem 1.75rem 2.5rem; overflow: hidden auto; background: var(--panel); transition: translate .6s var(--out), visibility .6s; outline: 0; }
 .wide .dock { translate: 100%; visibility: hidden; }
@@ -124,9 +125,9 @@ input[type="range"] { appearance: none; width: 100%; height: 1.5rem; margin: 0; 
 @media (max-width: 90rem) { nav a { padding-inline: .625rem; } .bar { gap: .875rem; } }
 @media (max-width: 80rem) { nav .icon { display: none; } .bar legend { display: none; } }
 @media (max-width: 60rem) { /* Tablets and phones: the hall is on top, the page scrolls below it. */
-  .stage { position: relative; inset: auto; height: 54svh; } .brand { top: .875rem; left: 1rem; font-size: 1.375rem; } .shell { padding-bottom: 7.25rem; }
+  .stage { position: relative; inset: auto; height: 54svh; } .brand { top: .875rem; left: 1rem; font-size: 1.375rem; } .brand small { max-width: 6.5rem; font-size: .75rem; line-height: 1.15; } .shell { padding-bottom: 7.25rem; }
   .dock, .wide .dock { position: static; width: auto; translate: none; visibility: visible; overflow: clip visible; padding: 1.5rem 1rem 2rem; } .tools button:last-child { display: none; }
-  .over, .wide .over { position: absolute; inset: 3.25rem 0 auto; height: calc(54svh - 3.25rem); padding: 0 1rem .75rem; } .say { padding: .5rem .875rem .625rem; } .say span { font-size: 1.0625rem; } .tour { padding: .875rem 1rem 1rem; } .tour h2 { font-size: 1.375rem; } .tour + .say { display: none; }
+  .over, .wide .over { position: absolute; inset: 3.75rem 0 auto; height: calc(54svh - 3.75rem); padding: 0 1rem .75rem; } .say { padding: .5rem .875rem .625rem; } .say span { font-size: 1.0625rem; } .tour { padding: .875rem 1rem 1rem; } .tour h2 { font-size: 1.375rem; } .tour + .say { display: none; }
   .bar { height: auto; flex-wrap: wrap; gap: .375rem .75rem; padding: .375rem .75rem .5rem; } nav { width: 100%; overflow-x: auto; scrollbar-width: none; } .faults { flex: 1 1 8rem; justify-content: space-between; } .faults span { text-align: left; font-size: .8125rem; } .bar .choices button { padding-inline: .625rem; }
   .sign { font-size: .75rem; padding: .125rem .4rem; } .sign.gateway:not(.bad, .odd) span { display: none; } .sign.gateway b { font-size: .875rem; }
 }

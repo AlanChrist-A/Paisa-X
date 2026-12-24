@@ -228,6 +228,12 @@ def load_rows(name):  # Reads the table of a saved load test report.
     return [{"rate": int(c[0]), "done": float(c[1]), "median": int(c[2]), "p95": int(c[3]), "failed": float(c[5]), "ok": c[6] == "ok"} for c in cells]
 
 
+def form_options():  # What the forms may offer. The public page gets the same through demo/export.py.
+    catalog = load_catalog()
+    return {"gateways": {name: list(g["success"]) for name, g in catalog["gateways"].items()}, "banks": catalog["banks"], "networks": catalog["networks"], "methods": list(catalog["methods"]), "max_rate": MAX_RATE,
+            "faults": {k: dict(zip(("name", "about", "unit", "value", "min", "max"), v)) for k, v in FAULTS.items()}}
+
+
 def create_app(database_url=None, api=None, sim=None):  # Builds the app. Tests can inject the API and the simulator.
     address = database_url or os.getenv("DATABASE_URL") or postgres.url()
     api_url, sim_url = os.getenv("PAISA_API_URL", "http://127.0.0.1:8000"), os.getenv("SIMULATOR_URL", "http://127.0.0.1:9000")
@@ -275,9 +281,7 @@ def create_app(database_url=None, api=None, sim=None):  # Builds the app. Tests 
 
     @app.get("/api/options")
     def options():  # What the forms may offer.
-        catalog = load_catalog()
-        return {"gateways": {name: list(g["success"]) for name, g in catalog["gateways"].items()}, "banks": catalog["banks"], "networks": catalog["networks"], "methods": list(catalog["methods"]), "max_rate": MAX_RATE,
-                "faults": {k: dict(zip(("name", "about", "unit", "value", "min", "max"), v)) for k, v in FAULTS.items()}}
+        return form_options()
 
     @app.get("/api/live")
     def live():  # The page asks for this every second.
@@ -366,7 +370,7 @@ def create_app(database_url=None, api=None, sim=None):  # Builds the app. Tests 
 
     @app.get("/")
     def page():  # The Control Room itself.
-        file = UI / "control.html"
+        file = UI / "index.html"
         return FileResponse(file) if file.exists() else PlainTextResponse("The page is not built yet. Run: npm --prefix demo ci, then npm --prefix demo run build:control", 503)
 
     app.mount("/assets", StaticFiles(directory=UI / "assets", check_dir=False), name="assets")  # Scripts and styles.

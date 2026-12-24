@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test": "node --test browser.test.ts",
     "build": "tsc && vite build",
     "build:control": "tsc && vite build --mode control"
   },
