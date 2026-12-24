@@ -1,4 +1,4 @@
-// WHAT: small pieces that every screen shares: icons, a row of choices, and the state label.
+// WHAT: small pieces that every screen shares: icons, folded details, a row of choices, and the state label.
 // SAFE TO CHANGE: the drawings in ICONS (24 x 24, one line weight).
 import type { ReactNode } from "react";
 import { STATE } from "./api";
@@ -11,12 +11,17 @@ const ICONS: Record<string, string> = { // One line drawing per screen.
   break: "M13 3 6 13.5h5L10 21l8-11h-5.5z",
   money: "M12 4v16M8 20h8M5 7h14M5 7l-2.5 7h5zM19 7l-2.5 7h5z",
   experiments: "M4 20h16M7 16v-4M12 16V5M17 16V9",
+  home: "M7 4v16M7 7h9l-2 3 2 3H7",
+  more: "M5 7h14M5 12h14M5 17h14",
+  side: "M9 6l6 6-6 6",
 };
 export const Icon = ({ name }: { name: string }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;
 
 export const Head = ({ title, children }: { title: string; children: ReactNode }) => <header className="head"><h1>{title}</h1><p>{children}</p></header>;
 
 export const Tag = ({ state }: { state: string }) => <span className={`tag ${state}`}>{STATE[state] ?? state}</span>;
+
+export const Fold = ({ title, children, open }: { title: string; children: ReactNode; open?: boolean }) => <details className="fold" open={open}><summary>{title}</summary>{children}</details>; // Details that most visitors do not need at once.
 
 // A row of buttons where exactly one is chosen.
 export function Choices<T extends string | number>({ label, items, value, onPick }: { label: string; items: [T, string][]; value: T; onPick: (value: T) => void }) {

@@ -1,8 +1,7 @@
-// WHAT: the parcels. One parcel is one real payment, and each move is one saved step from the database.
-// HOW: `legs` turns a saved step into a path through the hall. The live feed and the replay of one payment both use it.
-// CAREFUL: never add a parcel that has no payment behind it. The hall is proof, not decoration.
+// WHAT: the bank cards that travel through the district. One card is one payment, and each move is one saved step from the database.
+// HOW: `legs` turns a saved step into a path. The live feed, the replay of one payment and the scroll story all use it.
+// CAREFUL: never add a card that has no payment behind it, apart from the example in the scroll story, which says so.
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { rupees, type Move } from "../api";
 import { above, chute, clamp, COLOR, door, ease, lane, Model, near, PAINT, PLACE, slot, SLOTS, v } from "./kit";
 import { FREE } from "./tower";
@@ -42,46 +41,50 @@ export const endOf = (leg: Leg) => (Array.isArray(leg.path) ? leg.path[leg.path.
 
 export type Parcel = { id: string; amount: number; method: string; gateway: string; at: THREE.Vector3; seen: THREE.Vector3; color: THREE.Color; size: number; todo: Leg[]; t: number; say: string; place: number | null; rest: number; gone: boolean; state: string };
 
-export function wrap(k = 1) { // Tape, a white address label, a barcode and an arrow sign. k = size.
-  const m = new Model(false), tape = 0xe9dcc0;
-  m.add(new THREE.BoxGeometry(0.13 * k, 0.635 * k, 0.875 * k), tape).add(new THREE.BoxGeometry(0.87 * k, 0.632 * k, 0.012 * k), 0x7a5a35);
-  for (const turn of [0, -Math.PI / 2]) { // On two sides.
-    const side = new Model(false).add(new THREE.BoxGeometry(0.3, 0.3, 0.012), COLOR.wall, 0.24, 0.05, 0.434);
-    for (let i = 0; i < 7; i++) side.add(new THREE.BoxGeometry(i % 3 ? 0.012 : 0.026, 0.1, 0.014), COLOR.dark, 0.13 + i * 0.036, -0.03, 0.436);
-    side.add(new THREE.BoxGeometry(0.2, 0.022, 0.014), COLOR.dark, 0.21, 0.14, 0.436).add(new THREE.BoxGeometry(0.14, 0.022, 0.014), COLOR.dark, 0.18, 0.09, 0.436).add(new THREE.BoxGeometry(0.09, 0.09, 0.012), COLOR.bad, -0.29, -0.16, 0.434);
-    m.join(side.shape().rotateY(turn).scale(k, k, k));
-  }
-  return m.shape();
+const LEAN = -0.7; // Cards lean back, so they can be read from above.
+export function plastic(k = 1) { // The card itself, in one colour. k = size.
+  const w = 0.55, h = 0.35, r = 0.08, s = new THREE.Shape();
+  s.moveTo(-w + r, -h).lineTo(w - r, -h).absarc(w - r, -h + r, r, -Math.PI / 2, 0).lineTo(w, h - r).absarc(w - r, h - r, r, 0, Math.PI / 2).lineTo(-w + r, h).absarc(-w + r, h - r, r, Math.PI / 2, Math.PI).lineTo(-w, -h + r).absarc(-w + r, -h + r, r, Math.PI, Math.PI * 1.5);
+  return new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false, curveSegments: 4 }).translate(0, 0, -0.025).rotateX(LEAN).scale(k, k, k);
+}
+export function print(k = 1) { // Chip, number, name, two circles, and the magnetic stripe on the back.
+  const m = new Model(false), ink = 0x23292a, flat = (w: number, h: number, color: number, x: number, y: number, z = 0.028) => m.add(new THREE.BoxGeometry(w, h, 0.012), color, x, y, z);
+  flat(0.19, 0.15, COLOR.brass, -0.34, 0.1); flat(0.19, 0.012, ink, -0.34, 0.1, 0.031); flat(0.012, 0.15, ink, -0.34, 0.1, 0.031);
+  for (let i = 0; i < 4; i++) flat(0.17, 0.045, ink, -0.35 + i * 0.22, -0.08);
+  flat(0.32, 0.03, ink, -0.275, -0.22);
+  for (const [x, color] of [[0.32, COLOR.wall], [0.42, ink]]) m.add(new THREE.CylinderGeometry(0.075, 0.075, 0.012, 16).rotateX(Math.PI / 2), color, x, -0.22, x === 0.32 ? 0.028 : 0.031);
+  flat(1.08, 0.14, ink, 0, 0.17, -0.028);
+  return m.shape().rotateX(LEAN).scale(k, k, k);
 }
 
-const MOST = 420; // Most parcels drawn at once.
+const MOST = 420; // Most cards drawn at once.
 
 export class Parcels {
   all = new Map<string, Parcel>(); // Payment ID -> parcel.
-  dim = 0; // 1 = fade the crowd, so one parcel stands out.
-  onStart: (p: Parcel) => void = () => {}; // A new payment entered the hall.
+  dim = 0; // 1 = fade the crowd, so one card stands out.
+  onStart: (p: Parcel) => void = () => {}; // A new payment entered.
   onRoute: (gateway: string) => void = () => {}; // The router sent a payment to this gateway.
-  onPaid: () => void = () => {}; // A parcel reached the vault.
+  onPaid: () => void = () => {}; // A card reached the vault.
   private seen = new Set<number>(); // Steps already shown. The server repeats the newest ones on purpose.
   private racks = new Map<string, (string | null)[]>();
   private boxes: THREE.InstancedMesh;
   private bands: THREE.InstancedMesh;
-  private spots: THREE.InstancedMesh; // Soft dark spots under the parcels: cheaper than real shadows.
-  private drawn: string[] = []; // Which payment each drawn box is, for clicks.
+  private spots: THREE.InstancedMesh; // Soft dark spots under the cards: cheaper than real shadows.
+  private drawn: string[] = []; // Which payment each drawn card is, for clicks.
   private dummy = new THREE.Object3D();
   private tint = new THREE.Color();
   private time = 0;
 
   constructor(scene: THREE.Scene) {
-    this.boxes = new THREE.InstancedMesh(new RoundedBoxGeometry(0.86, 0.62, 0.86, 1, 0.03), new THREE.MeshLambertMaterial(), MOST);
-    this.bands = new THREE.InstancedMesh(wrap(), PAINT, MOST); // Tape and shipping labels.
+    this.boxes = new THREE.InstancedMesh(plastic(), new THREE.MeshLambertMaterial(), MOST);
+    this.bands = new THREE.InstancedMesh(print(), PAINT, MOST); // What is printed on them.
     this.spots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.55, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x101312, transparent: true, opacity: 0.28, depthWrite: false }), MOST);
     for (const m of [this.boxes, this.bands, this.spots]) { m.frustumCulled = false; m.count = 0; scene.add(m); }
     this.boxes.setColorAt(0, this.tint.set(COLOR.move)); // Creates the colour list.
   }
 
   pick(ray: THREE.Raycaster): string | null { // The payment under the pointer.
-    this.boxes.boundingSphere = null; // The parcels moved, so measure again.
+    this.boxes.boundingSphere = null; // The cards moved, so measure again.
     const hit = ray.intersectObject(this.boxes)[0];
     const id = hit?.instanceId === undefined ? null : this.drawn[hit.instanceId];
     return id?.startsWith("copy") ? null : id;
@@ -99,7 +102,7 @@ export class Parcels {
   }
 
   private rack(g: string) { if (!this.racks.has(g)) this.racks.set(g, FREE()); return this.racks.get(g)!; }
-  private leave(p: Parcel) { if (p.place !== null) this.rack(p.gateway)[p.place] = null; p.place = null; } // Frees its place in the rack.
+  private leave(p: Parcel) { if (p.place !== null) this.rack(p.gateway)[p.place] = null; p.place = null; } // Frees its place on the shelf.
 
   feed(moves: Move[], already: boolean) { // `already`: these payments were waiting before the page opened, so place them at once.
     for (const m of moves) {
@@ -114,7 +117,7 @@ export class Parcels {
       }
       this.leave(p);
       p.gateway = m.gateway; p.state = m.to_state; p.gone = false; p.rest = 0;
-      if (m.to_state === "AWAITING_CUSTOMER") { // Take a free place in the rack. A full rack means it waits unseen.
+      if (m.to_state === "AWAITING_CUSTOMER") { // Take a free place on the shelf. A full shelf means it waits unseen.
         const free = this.rack(m.gateway).indexOf(null);
         if (free >= 0 && free < SLOTS) { p.place = free; this.rack(m.gateway)[free] = p.id; }
       }
@@ -141,7 +144,7 @@ export class Parcels {
         if (p.t >= 1) { p.todo.shift(); p.t = 0; p.gone = !!leg.gone && !p.todo.length; if (p.gone && p.state === "SUCCEEDED") this.onPaid(); }
       } else {
         p.rest += dt;
-        if (p.gone || (p.state === "FAILED_SAFE" && p.rest > 4)) p.size -= p.size * near(9, dt); // Leaves the hall.
+        if (p.gone || (p.state === "FAILED_SAFE" && p.rest > 4)) p.size -= p.size * near(9, dt); // Leaves.
         if (p.size < 0.03 && p.rest > (p.place === null && p.state === "AWAITING_CUSTOMER" ? 1e9 : 5)) { this.leave(p); this.all.delete(p.id); continue; }
       }
       if (n >= MOST || p.size < 0.02) continue;
@@ -154,8 +157,8 @@ export class Parcels {
       d.updateMatrix();
       this.drawn[n] = p.id;
       this.boxes.setMatrixAt(n, d.matrix); this.bands.setMatrixAt(n, d.matrix);
-      this.boxes.setColorAt(n, chosen ? p.color : this.tint.copy(p.color).lerp(FLOOR, this.dim * 0.65));
-      d.position.y = p.at.y < 1.4 && p.place === null ? 0.55 : -1; // Only parcels on a belt get a spot.
+      this.boxes.setColorAt(n, chosen ? p.color : this.tint.copy(p.color).lerp(FLOOR, this.dim * 0.35));
+      d.position.y = p.at.y < 1.4 && p.place === null ? 0.55 : -1; // Only cards on a rail get a spot.
       d.updateMatrix();
       this.spots.setMatrixAt(n++, d.matrix);
     }

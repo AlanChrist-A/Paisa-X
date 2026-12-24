@@ -4,10 +4,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { call, clock, either, REALLY, rupees, STATE, STEP, type Answer, type Bar, type Experiments, type Live, type LoadRow, type Money, type Options, type Payment, type Story } from "./api";
 import type { Reel, World } from "./hall/world";
-import { Choices, Head, Tag } from "./parts";
+import { Choices, Fold, Head, Tag } from "./parts";
 
 export type Run = (path: string, method?: string, body?: unknown) => Promise<void>;
-export type Shared = { live: Live; options: Options; run: Run; hall: World | null; sync: () => void }; // hall = the 3D scene, sync = move the parcels now.
+export type Shared = { live: Live; options: Options; run: Run; hall: World | null; sync: () => void }; // hall = the 3D scene, sync = move the cards now.
 
 function usePoll<T>(path: string, every = 1500) { // Asks again and again while the page is open.
   const [data, setData] = useState<T | null>(null);
@@ -25,6 +25,7 @@ function usePoll<T>(path: string, every = 1500) { // Asks again and again while 
 }
 
 // ---------- Live ----------
+const SPEEDS = [0, 1, 3, 5, 10]; // Payments per second.
 const PARTS = [["paid", "Paid"], ["failed", "Failed"], ["open", "Still in progress"]] as const;
 
 function PaymentChart({ bars, seconds }: { bars: Bar[]; seconds: number }) { // One column per 10 seconds.
@@ -76,18 +77,20 @@ function Lanes({ live, options, run }: Shared) { // The same facts as the 3D sce
 const HELPERS: Record<string, string> = { api: "Payment API", simulator: "Gateway simulator", recovery: "Recovery worker", relay: "Event relay", features: "Health worker", kafka: "Kafka", redis: "Redis" };
 
 export function LivePage(shared: Shared) {
-  const { live, run } = shared;
+  const { live, run, hall } = shared;
   const [busy, setBusy] = useState(""); // Kafka or Redis is being switched.
   const flip = async (name: string) => { setBusy(name); await run(`services/${name}/${live.services[name] ? "stop" : "start"}`); setBusy(""); };
   return (
     <>
-      <Head title="Live">{either("Every parcel in the hall is a real payment moving through Paisa-X.", "Every parcel in the hall is one simulated payment, following the same rules as the real system.")} Click one to see its story, or click a gateway to break it.</Head>
-      {!live.rate && <button className="main big" onClick={() => run("traffic", "POST", { per_second: 3 })}>Start 3 payments per second</button>}
+      <Head title="Live">{either("Every card is a real payment moving through Paisa-X.", "Every card is one simulated payment, following the rules of the real system.")} Click a card to see its story, or a bank building to break that gateway.</Head>
+      <div className="aim">
+        <Choices label="Payments per second" items={SPEEDS.map((s): [number, string] => [s, s ? String(s) : "Off"])} value={live.rate} onPick={(s) => run("traffic", "POST", { per_second: s })} />
+        {live.rate > 0 && hall && <button onClick={() => hall.next()}>Follow a payment</button>}
+      </div>
       <h2>Gateways, last minute</h2>
       <Lanes {...shared} />
         <PaymentChart bars={live.bars} seconds={live.bucket_seconds} />
-        <section>
-          <h2>Not settled yet</h2>
+        <Fold title="Not settled yet">
           <dl className="counts">
             <div><dt>Waiting for the customer</dt><dd>{live.waiting}</dd></div>
             <div><dt>Result unknown, being checked</dt><dd>{live.checking}</dd></div>
@@ -95,8 +98,8 @@ export function LivePage(shared: Shared) {
             <div><dt>Events waiting for Kafka</dt><dd>{live.events_waiting.toLocaleString("en-IN")}</dd></div>
           </dl>
           <p className="note">Some payments fail even when every gateway works, because simulated customers decline or give up.</p>
-        </section>
-      <h2>{either("Programs running now", "Programs, simulated here")}</h2>
+        </Fold>
+      <Fold title={either("Programs running now", "Programs, simulated here")}>
       <ul className="parts">
         {Object.entries(live.services).map(([name, on]) => (
           <li key={name} className={on ? "" : "off"}>
@@ -105,7 +108,8 @@ export function LivePage(shared: Shared) {
           </li>
         ))}
       </ul>
-      <p className="note">Stop Kafka while traffic runs. Payments continue, and crates of waiting events pile up at its closed gate. Start it again and they are all sent.</p>
+      <p className="note">Stop Kafka while traffic runs. Payments continue, and letters with waiting events pile up at its closed gate. Start it again and they are all sent.</p>
+      </Fold>
     </>
   );
 }
@@ -148,10 +152,10 @@ export function PayPage({ options, test = "once", run, hall, sync }: Shared & { 
         <form onSubmit={submit}>
           <label className="amount">Amount<span>₹<input required type="number" min="0.02" max="1000000" step="0.01" inputMode="decimal" value={form.rupees} onChange={(e) => set({ rupees: e.target.value })} /></span></label>
           <Choices label="Payment method" items={options.methods.map((m) => [m, m])} value={form.method} onPick={(method) => set({ method })} />
-          <div className="pair">
+          <Fold title={form.method === "CARD" ? "Bank and card network" : "Customer's bank"}><div className="pair">
             <label>Customer's bank<select value={form.bank} onChange={(e) => set({ bank: e.target.value })}>{options.banks.map((b) => <option key={b}>{b}</option>)}</select></label>
             {form.method === "CARD" && <label>Card network<select value={form.network} onChange={(e) => set({ network: e.target.value })}>{options.networks.map((n) => <option key={n}>{n}</option>)}</select></label>}
-          </div>
+          </div></Fold>
           <fieldset>
             <legend>What to test</legend>
             {Object.entries(TESTS).map(([key, [name, about]]) => (
@@ -288,7 +292,7 @@ export function StoryPage({ id, run, hall, sync, reel }: { id: string; run: Run;
       </ol>
       <p className="note">{events.length} events for other systems were saved in the same database transactions. {events.filter((e) => e.published_at).length} have reached Kafka.</p>
 
-      <h2>Which gateway, and why</h2>
+      <Fold title="Which gateway, and why">
       {attempts.map((a) => (
         <article key={a.id} className="attempt">
           <h3>Try {a.attempt_no}: {a.gateway}</h3>
@@ -304,6 +308,7 @@ export function StoryPage({ id, run, hall, sync, reel }: { id: string; run: Run;
       ))}
       {!attempts.length && <p className="hint">No gateway has been called yet.</p>}
       <p className="note">Payment ID: <code>{p.id}</code></p>
+      </Fold>
     </>
   );
 }
@@ -311,7 +316,7 @@ export function StoryPage({ id, run, hall, sync, reel }: { id: string; run: Run;
 // ---------- Break things ----------
 const SCENARIOS = [ // Ready-made failures for a demo.
   { name: "A gateway goes down", kinds: ["outage"], see: "The building collapses. Run live traffic, and payments leave it within seconds, then return after the repair." },
-  { name: "Charged, but the reply is lost", kinds: ["timeout_after_charge", "webhook_lost"], see: "The antenna snaps. Make a payment: the customer has paid, but we do not know it. No second gateway is tried. After about 5 seconds the recovery worker asks the gateway and finds the charge." },
+  { name: "Charged, but the reply is lost", kinds: ["timeout_after_charge", "webhook_lost"], see: "The antenna on the roof snaps. Make a payment: the customer has paid, but we do not know it. No second gateway is tried. After about 5 seconds the recovery worker asks the gateway and finds the charge." },
   { name: "A gateway lies about cancelling", kinds: ["void_bug"], see: "Make a UPI payment as the customer and wait about a minute. Paisa-X cancels it, checks again, catches the lie and keeps watching. Approve it late: it is still paid exactly once." },
   { name: "All result messages are lost", kinds: ["webhook_lost"], see: "Make a payment and approve it. No message arrives, so Paisa-X asks the gateway itself." },
 ];
@@ -344,13 +349,12 @@ export function BreakPage({ live, options, run, aim }: Shared & { aim: string })
         <section>
           <h2>Active now</h2>
           {live.faults.length ? <ul className="active">{live.faults.map((f, i) => <li key={i}><span><b>{f.gateway}</b> {options.faults[f.kind]?.name ?? f.kind}</span><span className="num">{f.seconds_left}s</span></li>)}</ul> : <p className="hint">Nothing is broken.</p>}
-          <form onSubmit={(e) => { e.preventDefault(); start(kind, Number(value)); }}>
-            <h2>Build your own</h2>
+          <Fold title="Build your own failure"><form onSubmit={(e) => { e.preventDefault(); start(kind, Number(value)); }}>
             <label>What goes wrong<select value={kind} onChange={(e) => { setKind(e.target.value); setValue(String(options.faults[e.target.value].value)); }}>{Object.entries(options.faults).map(([k, f]) => <option key={k} value={k}>{f.name}</option>)}</select></label>
             <p className="note">{info.about}</p>
             {info.unit && <label>{info.unit}<input required type="number" min={info.min} max={info.max} step="any" value={value} onChange={(e) => setValue(e.target.value)} /></label>}
             <button className="main">Break {target}</button>
-          </form>
+          </form></Fold>
         </section>
     </>
   );
@@ -390,8 +394,7 @@ export function MoneyPage({ hall }: Shared) {
             <ul className="rules">{Object.entries(RULES).map(([k, rule]) => { const n = report?.violations[k]; return <li key={k} className={n === undefined ? "" : n ? "wrong" : "fine"}><span>{rule}</span><b className="num">{n === undefined ? "not checked" : `${n} found`}</b></li>; })}</ul>
             {!!report?.wrong.length && <p>Look at: {report.wrong.map((id) => <a key={id} href={`#payments/${id}`}>{id.slice(0, 8)} </a>)}</p>}
           </section>
-          {report && <section>
-            <h2>Still moving</h2>
+          {report && <Fold title="Still moving">
             <dl className="counts">
               <div><dt>Payments not finished yet</dt><dd>{report.unresolved}</dd></div>
               <div><dt>Taken, but we are still confirming it</dt><dd>{rupees(report.unconfirmed_paise)}</dd></div>
@@ -399,7 +402,7 @@ export function MoneyPage({ hall }: Shared) {
               <div><dt>Extra charges returned</dt><dd>{report.refunded}</dd></div>
             </dl>
             <p className="note">Payments with a refund on its way are left out until it is done. Covers payments since the simulator started at {clock(report.since)}.</p>
-          </section>}
+          </Fold>}
       </div>
     </>
   );
@@ -429,13 +432,13 @@ export function ExperimentsPage({ hall }: Shared) {
   const all = data.replay?.summary.ALL;
   return (
     <>
-      <Head title="Experiments">Three ways to pick a gateway faced the same payments with the same luck. One block is one lost payment out of 6,000. Saved results, not live.</Head>
+      <Head title="Experiments">Three ways to pick a gateway faced the same payments with the same luck. One bundle of notes is one lost payment out of 6,000. Saved results, not live.</Head>
       {all && <section className="finding">
         <h2>The learning router did not win</h2>
         <p>Across all failures it succeeded {all.thompson.success_pct.toFixed(2)}% of the time. The simple rule, “best recent success”, got {all.rolling.success_pct.toFixed(2)}% and a fixed order got {all.static.success_pct.toFixed(2)}%. That is a tie, so the simple rule stayed the default. It pays off in a retry storm, where the fixed order loses far more payments.</p>
       </section>}
       <h2>Payments lost compared with a perfect router</h2>
-      <p className="lead">Average of 30 worlds. Choose a failure to see its blocks fall. Further left is better: a perfect router, which always knows who is healthy, would be at 0.</p>
+      <p className="lead">Average of 30 worlds. Choose a failure to see its bundles fall. Further left is better: a perfect router, which always knows who is healthy, would be at 0.</p>
       <ul className="totals">{Object.entries(POLICIES).map(([key, name]) => <li key={key}><i className={key} />{name}</li>)}</ul>
       <ul className="race">{rows.map(([name, r]) => (
         <li key={name}><button aria-pressed={name === pick} onClick={() => setPick(name)}>
@@ -444,9 +447,10 @@ export function ExperimentsPage({ hall }: Shared) {
           <small>{Object.entries(POLICIES).map(([p, label], i) => <span key={p}><span className="hidden">{label}: </span>{i ? " / " : ""}{r[p].regret.toFixed(1)}</span>)}</small>
         </button></li>
       ))}</ul>
-      <h2>How much traffic can one API process take?</h2>
+      <Fold title="How much traffic can one API process take?">
       {Object.entries(data.load).map(([name, rows]) => <section key={name}><h3>{name}</h3><LoadTable rows={rows} /></section>)}
       <p className="note">Each speed ran for 30 seconds. "Too much" means over 1% of payments failed, or the slowest 5% took more than twice as long as at the lowest speed.</p>
+      </Fold>
     </>
   );
 }

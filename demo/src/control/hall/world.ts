@@ -1,12 +1,11 @@
-// WHAT: the 3D payment hall: it draws everything, moves the camera, and replays single payments.
+// WHAT: the 3D bank district: it draws everything, moves the camera, replays single payments, and plays the scroll story.
 // HOW: React gives it live numbers and saved steps. It never makes up a payment. `events` tells React what the camera shows.
-// SAFE TO CHANGE: the camera positions in VIEW and the times in `direct`.
+// SAFE TO CHANGE: the camera positions in VIEW and TALE, and the times in `direct`.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { Live, Move, Story } from "../api";
 import { Belt, Bits, clamp, COLOR, ease, GATEWAYS, laneZ, near, PAINT, PLACE, v } from "./kit";
-import { along, endOf, legs, Parcels, title, wrap, type Leg } from "./parcels";
+import { along, endOf, legs, Parcels, plastic, print, title, type Leg } from "./parcels";
 import { Drone, Gate, ground, Hub, Kafka, RACERS, Redis, Scale, shop, Track, Vault } from "./places";
 import { Tower } from "./tower";
 
@@ -20,6 +19,18 @@ const VIEW: Record<string, View> = {
   money: { look: v(27, 3.6, 14), off: v(-17, 5, 12) },
   experiments: { look: v(0, 3, 46), off: v(-9, 15, 34) },
 };
+
+const HERO = "bravo"; // The gateway in the scroll story.
+const TALE: { look?: THREE.Vector3; off: THREE.Vector3; to?: THREE.Vector3; sign?: string }[] = [ // The camera of each chapter. Without `look` it follows the card. It glides from `off` to `to`.
+  { look: v(0, 2, 1), off: v(-31, 17, 31) }, // Start.
+  { off: v(-8, 7, 12), sign: "gate" }, // Saved.
+  { off: v(-11, 10, 13), sign: "hub" }, // Sent.
+  { off: v(-12, 3.5, 13), sign: HERO }, // The reply is lost.
+  { off: v(-10, 5, 11), sign: "drone" }, // The recovery worker asks.
+  { off: v(3, 12, 14), to: v(-12, 7, 11), sign: "vault" }, // Paid.
+  { look: v(27, 3.6, 14), off: v(-21, 6, 14.6), sign: "pans" }, // The money check.
+  { look: v(3, 0, 2), off: v(-28, 32, 35) }, // End.
+];
 
 export type Say = { id: string; title: string; text: string } | null; // The caption under the scene.
 export type Reel = { step: number; part: number; playing: boolean }; // Progress of a replay.
@@ -47,12 +58,13 @@ export class World {
   private belts: Belt[] = [];
   private labels = new Map<string, { el: HTMLElement; at: () => THREE.Vector3; pages?: string[] }>();
   private halo: THREE.Mesh; // The ring under the followed payment.
-  private hero: THREE.Mesh; // The parcel of a replay.
+  private hero: THREE.Mesh; // The card of a replay.
   private sun = new THREE.DirectionalLight(0xfff3df, 2.7);
 
   private page = "guide"; private aim = ""; // The open page, and the gateway chosen on it.
   private look = v(0, 0, 0); private lookGo = v(0, 0, 0); private seatGo = v(0, 0, 0);
   private free = false; // The person moved the camera.
+  private tale: number | null = null; // Position in the scroll story: chapter 2.5 is the middle of chapter 2.
   private star: string | null = null; // The payment the camera follows.
   private pinned = false; // It stays on this payment.
   private film = false; // The camera picks payments by itself.
@@ -105,20 +117,20 @@ export class World {
     this.parcels.onStart = (p) => { if (this.film && !this.star && !this.focus && this.calm <= 0 && !this.free) this.star = p.id; }; // The next star enters.
 
     this.halo = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.07, 8, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: COLOR.act }));
-    this.hero = new THREE.Mesh(new RoundedBoxGeometry(1.25, 0.9, 1.25, 1, 0.04), new THREE.MeshLambertMaterial());
-    this.hero.add(new THREE.Mesh(wrap(1.454), PAINT)); // The same tape and label, larger.
+    this.hero = new THREE.Mesh(plastic(1.5), new THREE.MeshLambertMaterial());
+    this.hero.add(new THREE.Mesh(print(1.5), PAINT)); // The same print, larger.
     this.halo.visible = this.hero.visible = false;
     this.scene.add(this.halo, this.hero);
 
     for (const t of [...this.towers].reverse()) this.label(t.name, () => v(7.5, Math.max(4.4, t.top * (1 - t.wreck)) + 2.7, laneZ(t.name)), t.name);
     this.label("shop", () => v(-27, 5.6, 0), "", ["guide", "live", "pay"]).textContent = "Shop";
-    this.label("gate", () => v(-16, 5.2, 0), "", ["guide", "live", "pay"]).textContent = "Saved in Postgres";
-    this.label("hub", () => v(-9, 6.2, 0), "", ["guide", "live", "pay", "break"]).textContent = "Router";
-    this.label("kafka", () => v(-11, 6, 15.5), "", ["guide", "live"]);
+    this.label("gate", () => v(-16, 5.2, 0), "", ["guide", "pay"]).textContent = "Saved in Postgres";
+    this.label("hub", () => v(-9, 6, 0), "", ["guide", "live", "pay"]).textContent = "Router";
+    this.label("kafka", () => v(-11, 6, 15.5), "", ["guide", "live", "break"]);
     this.label("redis", () => v(-9, 3.6, -8), "", ["live"]);
     this.label("vault", () => v(29, 8.6, 0), "", ["guide", "live", "payments"]).textContent = "Paid";
-    this.label("drone", () => v(this.drone.at.x, this.drone.at.y + 2, this.drone.at.z), "", ["guide", "live", "payments", "break"]).textContent = "Recovery worker";
-    ["Our records", "Gateways really hold"].forEach((name, i) => { this.label(`pan${i}`, () => this.scale.pans[i].getWorldPosition(v(0, 0, 0)).add(v(0, -1, 0)), "", ["money"]).textContent = name; });
+    this.label("drone", () => v(this.drone.at.x, this.drone.at.y + 2, this.drone.at.z), "", ["guide", "payments", "break"]).textContent = "Recovery worker";
+    ["Our records", "Gateways really hold"].forEach((name, i) => { this.label(`pans${i}`, () => this.scale.pans[i].getWorldPosition(v(0, 0, 0)).add(v(0, -1, 0)), "", ["money"]).textContent = name; });
     RACERS.forEach(([name], i) => this.label(name, () => v((i - 1) * 9, this.track.height(i) + 0.8, PLACE.track.z), "", ["experiments"]));
     this.label("star", () => (this.reel ? this.hero : this.halo).position.clone().add(v(0, 2, 0))).className = "sign star";
 
@@ -136,7 +148,7 @@ export class World {
     this.frame = requestAnimationFrame(this.tick);
   }
 
-  // ---------- What React tells the hall ----------
+  // ---------- What React tells the scene ----------
   update(live: Live) { // Once a second.
     const all = Object.values(live.gateways).reduce((n, g) => n + g.minute, 0), running = live.rate > 0;
     for (const t of this.towers) {
@@ -149,15 +161,18 @@ export class World {
       const el = this.labels.get(t.name)!.el, state = off ? (g.paused.length ? "Down, avoided" : "Down") : g.paused.length ? `Avoided for ${g.paused.join(", ")}` : faults.length ? "Acting up" : "";
       el.innerHTML = ""; // Rebuilt from plain text, never from the server's own HTML.
       const name = document.createElement("b"), info = document.createElement("span");
-      name.textContent = t.name; info.textContent = state || `${Math.round(share * 100)}% of payments`;
-      el.append(name, info);
+      name.textContent = t.name; info.textContent = state;
+      state ? el.append(name, info) : el.append(name); // The share is in the panel, on the ticker and in the hint.
+      el.title = `${Math.round(share * 100)}% of payments. Click to break it`;
+      this.redis.rates[t.name] = g.minute ? (g.minute - g.bad) / g.minute : 0;
       el.className = `sign gateway${off || g.paused.length ? " bad" : faults.length ? " odd" : ""}`;
     }
+    this.hub.ticker(all ? Object.entries(live.gateways).map(([name, g]) => `${name.toUpperCase()} ${Math.round((100 * g.minute) / all)}%`).join("   ") : "NO PAYMENTS RIGHT NOW");
     for (const b of this.belts) b.goal = running ? 1.2 + live.rate * 0.2 : 0;
     this.kafka.on = live.services.kafka; this.kafka.waiting = live.events_waiting;
     this.redis.on = live.services.redis; this.drone.on = live.services.recovery;
-    this.labels.get("kafka")!.el.textContent = live.services.kafka ? `Kafka${live.events_waiting ? `, ${live.events_waiting.toLocaleString("en-IN")} events to send` : ""}` : `Kafka is stopped, ${live.events_waiting.toLocaleString("en-IN")} events wait`;
-    this.labels.get("redis")!.el.textContent = live.services.redis ? "Redis" : "Redis is stopped";
+    this.labels.get("kafka")!.el.textContent = !live.services.kafka ? `Kafka is stopped, ${live.events_waiting.toLocaleString("en-IN")} events wait` : live.events_waiting > 50 ? `Kafka, ${live.events_waiting.toLocaleString("en-IN")} events to send` : ""; // A sign only when there is news.
+    this.labels.get("redis")!.el.textContent = live.services.redis ? "" : "Redis is stopped";
   }
   feed(moves: Move[], last: number, fresh: boolean) { if (fresh) this.parcels.clear(last); this.parcels.feed(moves, fresh); } // Saved steps of real payments. fresh = the page just opened.
   copies(n: number) { this.parcels.copies(n); } // Repeated requests that bounce off the database.
@@ -171,19 +186,19 @@ export class World {
   }
 
   // ---------- The camera ----------
-  show(page: string, aim = "") { // Flies to the part of the hall that belongs to a page.
+  show(page: string, aim = "") { // Flies to the part of the district that belongs to a page.
     if (page === this.page && aim === this.aim) return;
     this.page = page; this.aim = aim;
     this.stop();
     this.calm = 3;
     this.release();
   }
-  panel(width: number) { // Keeps the action beside the panel, not under it.
+  panel(width: number) { // Keeps the action beside the panel, not under it. Below zero: the text is on the left.
     if (width === this.side) return;
     clearTimeout(this.cut);
     this.side = width; this.resize();
     this.renderer.setScissorTest(false);
-    if (width) this.cut = window.setTimeout(() => this.renderer.setScissorTest(true), 700); // Once the panel has arrived, do not draw what it covers.
+    if (width > 0) this.cut = window.setTimeout(() => this.renderer.setScissorTest(true), 700); // Once the panel has arrived, do not draw what it covers.
   }
   release() { this.free = false; this.events.free(false); } // Back to the automatic camera.
   movie(on: boolean) { this.film = on && !this.still; if (!on && !this.pinned) this.star = null; }
@@ -191,11 +206,11 @@ export class World {
   next() { this.release(); this.stop(); this.focus = null; this.calm = 0; const open = [...this.parcels.all.values()].filter((p) => p.todo.length); this.star = open.length ? open[open.length - 1].id : null; this.film = !this.still; } // "Follow a payment".
 
   // ---------- Replay of one payment ----------
-  play(story: Story) {
+  private cast(steps: { type: string; gateway: string; from_state?: string | null; to_state: string }[]) { // Turns saved steps into shots.
     const shots: Shot[] = [];
     let at = PLACE.shop.clone(), t = 0, no = 0;
-    story.steps.forEach((s, i) => {
-      if (s.type !== "step") return; // Messages are in the list, they move no parcel.
+    steps.forEach((s, i) => {
+      if (s.type !== "step") return; // Messages are in the list, they move no card.
       if (s.to_state === "INITIATED") no++;
       for (const leg of legs({ ...s, attempt_no: no }, at, 20)) {
         const time = leg.time * 1.35;
@@ -205,9 +220,27 @@ export class World {
       }
       t += s.to_state === "UNKNOWN" ? 2.6 : 1.1; // Time to read the caption.
     });
-    if (!shots.length) return;
+    return { shots, total: t, t: 0, playing: false, speed: 1 };
+  }
+  play(story: Story) {
+    const reel = this.cast(story.steps);
+    if (!reel.shots.length) return;
     this.star = null; this.pinned = true; this.release();
-    this.reel = { shots, total: t, t: 0, playing: true, speed: 1, title: title({ amount: story.payment.amount_paise, method: story.payment.method }), id: story.payment.id };
+    this.reel = { ...reel, playing: true, title: title({ amount: story.payment.amount_paise, method: story.payment.method }), id: story.payment.id };
+  }
+  tell(at: number | null) { // The scroll story. at = chapter and part of it. null = leave the story.
+    const before = this.tale, tower = this.towers.find((t) => t.name === HERO)!;
+    this.tale = at === null ? null : clamp(at, 0, TALE.length - 0.001);
+    this.orbit.enabled = at === null;
+    if ((before === null) !== (at === null)) this.resize();
+    if (this.tale === null) { tower.snapped = false; if (before !== null) { this.stop(); this.weigh(false, null); this.release(); } return; }
+    if (this.free) this.release();
+    this.reel ??= { ...this.cast([["INITIATED"], ["UNKNOWN", "INITIATED"], ["SUCCEEDED", "UNKNOWN"]].map(([to_state, from_state]) => ({ type: "step", gateway: HERO, to_state, from_state }))), title: "Example payment, ₹499", id: "" };
+    const chapter = Math.floor(this.tale), part = this.still ? 1 : clamp((this.tale - chapter) * 1.35), end = (i: number) => this.reel!.shots[i].to;
+    const marks = [0, 0, end(0), end(2), end(3), end(3), end(5), end(5), end(5)]; // Where the card is when each chapter starts.
+    this.reel.t = marks[chapter] + (marks[chapter + 1] - marks[chapter]) * part;
+    tower.snapped = chapter === 4 || (chapter === 3 && part > 0.3); // Bravo's antenna breaks, and is fine again after the answer.
+    this.weigh(chapter === 6 && part < 0.6, chapter >= 6 ? [49900, 49900] : null);
   }
   pause(yes: boolean) { if (this.reel) { this.reel.playing = !yes; if (!yes && this.reel.t >= this.reel.total) this.reel.t = 0; } }
   pace(speed: number) { if (this.reel) this.reel.speed = speed; }
@@ -223,8 +256,9 @@ export class World {
     along(now.leg, ease(clamp((r.t - now.from) / (now.to - now.from))), this.hero.position);
     if (now.unknown && r.t > now.to) this.hero.position.y += Math.sin(this.time * 2.4) * 0.3;
     (this.hero.material as THREE.MeshLambertMaterial).color.lerp(new THREE.Color(now.leg.color), near(6, dt));
-    this.hero.visible = !(now.leg.gone && r.t >= now.to);
+    this.hero.visible = !(now.leg.gone && r.t >= now.to) && (this.tale === null || this.tale >= 0.9);
     this.hero.rotation.y = now.unknown ? this.time : 0;
+    if (this.tale !== null) return this.tale > 3.9 && now.unknown ? this.hero.position : null; // In the story, the page has the words, and the drone waits for its chapter.
     this.speak(r.id, r.title, now.leg.say);
     if (r.playing && r.t >= r.total) { r.playing = false; this.told = 0; } // The end.
     if (this.time - this.told > 0.1) { this.told = this.time; this.events.reel({ step: now.step, part: r.t / r.total, playing: r.playing }); }
@@ -234,8 +268,13 @@ export class World {
   // ---------- Every frame ----------
   private goal() { // Where the camera should be now.
     const star = this.star ? this.parcels.all.get(this.star) : null, hero = this.reel ? this.hero.position : star?.seen, view = VIEW[this.page] ?? VIEW.live;
-    const far = clamp(1.45 / ((this.size.w - this.side) / this.size.h), 1, 2.1); // Narrow windows need more distance.
-    if (hero) { // Follow one payment. Behind the gateways, look from the other side.
+    const far = clamp(1.45 / ((this.size.w - Math.abs(this.side)) / this.size.h), 1, 2.1); // Narrow windows need more distance.
+    if (this.tale !== null) { // The scroll story.
+      const { look, off, to = off } = TALE[Math.floor(this.tale)], sway = this.still || !look ? 0 : Math.sin(this.time * 0.15) * 1.5;
+      this.lookGo.copy(look ?? this.hero.position);
+      this.seatGo.lerpVectors(off, to, this.still ? 1 : clamp((this.tale % 1) * 1.35)).multiplyScalar(look ? far : Math.min(far, 1.5)).add(this.lookGo);
+      this.seatGo.x += sway;
+    } else if (hero) { // Follow one payment. Behind the gateways, look from the other side.
       const s = ease(clamp((hero.x - 5) / 9)) - ease(clamp((hero.x - 18.5) / 6)); // And at the vault, back to the front of its door.
       this.lookGo.copy(hero);
       this.seatGo.set(hero.x + (-13 + 25 * s) * far, hero.y + 9.5 * far, hero.z + 14 * far);
@@ -248,7 +287,7 @@ export class World {
       this.lookGo.set(7, 4.2, z);
       this.seatGo.set(7 - 23 * far, 14 * far, z + 14 * far);
     } else {
-      const sway = this.still ? 0 : Math.sin(this.time * 0.12) * 0.14, { x, y, z } = view.off; // A slow drift, so the hall never looks frozen.
+      const sway = this.still ? 0 : Math.sin(this.time * 0.12) * 0.14, { x, y, z } = view.off; // A slow drift, so the scene never looks frozen.
       this.lookGo.copy(view.look);
       this.seatGo.set(x * Math.cos(sway) - z * Math.sin(sway), y, x * Math.sin(sway) + z * Math.cos(sway)).multiplyScalar(far).add(view.look);
     }
@@ -277,7 +316,7 @@ export class World {
 
     for (const t of this.towers) { this.shake = Math.max(this.shake, t.update(dt)); if (t.moving) this.renderer.shadowMap.needsUpdate = true; }
     for (const b of this.belts) b.update(dt, false);
-    this.hub.update(dt, this.time); this.gate.update(dt); this.kafka.update(dt); this.redis.update(this.time); this.vault.update(dt); this.scale.update(dt, this.time); this.track.update(dt); this.bits.update(dt);
+    this.hub.update(dt); this.gate.update(dt); this.kafka.update(dt); this.redis.update(dt); this.vault.update(dt); this.scale.update(dt, this.time); this.track.update(dt); this.bits.update(dt);
     this.parcels.update(dt, this.star);
     this.direct(dt);
 
@@ -295,7 +334,7 @@ export class World {
       if (this.still) { this.eye.copy(this.seatGo); this.look.copy(this.lookGo); }
       else {
         if (this.eye.lengthSq() === 0) this.eye.copy(this.camera.position);
-        const quick = this.star || this.reel ? 0.75 : 1.15;
+        const quick = this.tale !== null ? 0.95 : this.star || this.reel ? 0.75 : 1.15;
         glide(this.eye, this.seatGo, this.eyeSpeed, quick, dt); glide(this.look, this.lookGo, this.lookSpeed, quick * 0.8, dt);
       }
       this.camera.position.copy(this.eye);
@@ -317,10 +356,10 @@ export class World {
     return el;
   }
   private place(star: unknown) { // Moves each label over its building.
-    const close = !!star || !!this.focus, taken: { x: number; y: number }[] = [], wide = this.size.w < 960 ? 72 : 128, high = this.size.w < 960 ? 30 : 50; // Signs are smaller on phones.
+    const close = !!star || !!this.focus, taken: { x: number; y: number }[] = [], wide = this.size.w < 960 ? 64 : 92, high = this.size.w < 960 ? 28 : 40, tale = this.tale === null ? null : TALE[Math.floor(this.tale)]; // Signs are smaller on phones.
     for (const [key, l] of this.labels) {
       const p = l.at().project(this.camera), gatewayLabel = GATEWAYS.includes(key);
-      const page = key === "star" ? !!star : gatewayLabel ? !["money", "experiments"].includes(this.page) || close : l.pages!.includes(this.page) && !close;
+      const page = tale ? (key === "star" ? !tale.look && this.hero.visible : !!tale.sign && key.startsWith(tale.sign)) : key === "star" ? !!star : gatewayLabel ? !["money", "experiments"].includes(this.page) || close : l.pages!.includes(this.page) && !close;
       const show = page && p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1 && !!l.el.textContent;
       l.el.style.visibility = show ? "visible" : "hidden";
       if (!show) continue;
@@ -330,7 +369,7 @@ export class World {
         for (const t of taken) if (Math.abs(t.x - x) < wide && Math.abs(t.y - y) < high) y = t.y - high;
         y = Math.max(y, high + 4);
         taken.push({ x, y });
-      }
+      } else if (key !== "star" && taken.some((t) => Math.abs(t.x - x) < wide && Math.abs(t.y - y) < high)) l.el.style.visibility = "hidden"; // Gateways go first.
       l.el.style.transform = `translate(-50%, -100%) translate(${x}px, ${y}px)`;
     }
     const tag = this.labels.get("star")!.el, name = this.reel?.title ?? (this.star ? title(this.parcels.all.get(this.star) ?? { amount: 0, method: "" }) : "");
@@ -355,9 +394,9 @@ export class World {
     const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight);
     this.size = { w, h };
     this.renderer.setSize(w, h);
-    this.renderer.setScissor(0, 0, Math.max(1, w - this.side + 2), h);
+    this.renderer.setScissor(0, 0, Math.max(1, w - Math.max(0, this.side) + 2), h);
     this.camera.aspect = w / h;
-    this.camera.setViewOffset(w, h, this.side / 2, 0, w, h); // Moves the centre of the picture away from the panel.
+    this.camera.setViewOffset(w, h, this.side / 2, this.tale !== null && w < 960 ? h * 0.2 : 0, w, h); // Moves the centre of the picture away from the panel, and up above the text of the story on phones.
     this.camera.updateProjectionMatrix();
   }
   dispose() {
