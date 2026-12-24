@@ -22,6 +22,8 @@ VOICE, FAST = "am_adam", 1.33  # Playing the voice faster also makes it higher. 
 RATE = int(24000 * FAST)  # Kokoro makes 24,000 numbers a second. We play more of them per second.
 
 HUSS = "huss"  # Three breaths, twice.
+PUFFS = [.03 + i * .228 + (i > 2) * .34 for i in range(6)]  # When each breath starts.
+REST = .8  # The narrator hardly breathes between sentences. Only the long silences stay as they are.
 # One list per chapter. A line is (what is said, what is shown, silence after it in seconds).
 LINES = [
     [("In this town,", "In this town,", .1), ("every payment gets a reply.", "every payment gets a reply.", .32), ("Except mine.", "Except mine.", .3), HUSS],
@@ -48,7 +50,8 @@ def take(engine, text, phonemes=False):  # One spoken part. Read once, then kept
         print(time.strftime("%H:%M:%S"), "read:", text, flush=True)
     sound = sf.read(file)[0]
     loud = np.flatnonzero(np.abs(sound) > .012)  # Cut the silence at both ends.
-    return sound[max(0, loud[0] - 200): loud[-1] + 900]
+    sound = sound[max(0, loud[0] - 200): loud[-1] + 900]
+    return sound if phonemes else lively(sound)
 
 
 def seconds(n):  # The time of each of n numbers.
@@ -59,16 +62,52 @@ def soft(noise, width):  # Makes noise duller by averaging neighbours.
     return np.convolve(noise, np.ones(width) / width, "same")
 
 
-def huss(word, dice):  # Two times three breaths: the voice plus a puff of air.
-    out = np.zeros(int(2.15 * RATE))
+def pitch_of(sound, step=240, size=720):  # How high the voice is, 100 times a second. 0 = no voice there.
+    out = []
+    for i in range(0, len(sound) - size - 320, step):
+        part = sound[i: i + size]
+        match = [float(np.dot(part, sound[i + lag: i + lag + size]) / np.sqrt(np.dot(part, part) * np.dot(sound[i + lag: i + lag + size], sound[i + lag: i + lag + size]) + 1e-9)) for lag in range(100, 320, 2)]
+        best = int(np.argmax(match))
+        out.append(24000 / (100 + 2 * best) if match[best] > .6 else 0)
+    return np.array(out)
+
+
+def lively(sound):  # Makes high parts higher and low parts lower, so the voice sounds excited and not read from paper.
+    pitch = pitch_of(sound)
+    known = np.flatnonzero(pitch)
+    if len(known) < 5:
+        return sound
+    middle = np.median(pitch[known])
+    curve = np.interp(np.arange(len(pitch)), known, np.clip(pitch[known] / middle, .7, 1.5))
+    curve = np.convolve(np.pad(curve, 6, "edge"), np.ones(13) / 13, "valid") ** .45  # Smooth, so one wrong value does no harm.
+    speed = np.interp(np.arange(len(sound)), np.arange(len(curve)) * 240 + 360, np.clip(curve, .8, 1.35))
+    places = np.cumsum(speed) - speed[0]  # Where to read next. Reading faster makes it higher.
+    return np.interp(places[places < len(sound) - 1], np.arange(len(sound)), sound)
+
+
+def huss(word, dice):  # Three fast breaths, twice. Each: a push of air, a short "uh" that jumps up and falls, and a sharp "s".
+    pitch = pitch_of(word)
+    voiced = np.flatnonzero(pitch)
+    vowel = word[voiced[0] * 240: voiced[-1] * 240 + 720]  # Only the "uh" of the voice.
+    out = np.zeros(int(1.78 * RATE))
     for i in range(6):
-        start = int((.05 + i * .32 + (i > 2) * .12) * RATE)
-        t = seconds(.27)
-        air = dice.normal(size=len(t))
-        air = (soft(air, 5) - soft(air, 23)) * np.minimum(1, t / .015) * np.exp(-t * 11) * .75  # Starts sharp, ends soft.
-        part = word[: int(.3 * RATE)] * .8
-        for sound in (air, part):
-            out[start: start + len(sound)] += sound[: len(out) - start]
+        t = seconds(.125)
+        x = t / t[-1]
+        speed = 1.02 + .55 * np.sin(np.pi * x ** .8) + (i % 3 == 2) * .12  # The pitch goes up and down again. The third one is the highest.
+        places = np.cumsum(speed)
+        there = np.abs((places + len(vowel) - 1) % (2 * len(vowel) - 2) - (len(vowel) - 1))  # At the end of the vowel, read it backwards.
+        uh = np.interp(there, np.arange(len(vowel)), vowel)
+        uh = uh + 3 * (uh - soft(uh, 7))  # Brighter, like a shout.
+        uh = np.tanh(uh / np.abs(uh).max() * 2.2) * np.minimum(1, t / .012) * np.minimum(1, (t[-1] - t) / .03)  # A little rough, like somebody out of breath.
+        air = dice.normal(size=int(.2 * RATE))
+        time_ = np.arange(len(air)) / RATE
+        breath = (soft(air, 4) - soft(air, 26)) * np.minimum(1, time_ / .02) * np.exp(-np.maximum(0, time_ - .05) * 30) * .2
+        hiss = air[: int(.075 * RATE)]
+        hiss = (hiss - soft(hiss, 4)) * np.sin(np.pi * np.arange(len(hiss)) / len(hiss)) * .6  # The "s": only the high part of the noise.
+        start = PUFFS[i]
+        for sound, at in ((breath * .5, 0), (uh * .36, .03), (hiss * .5, .145)):
+            s = int((start + at) * RATE)
+            out[s: s + len(sound)] += sound[: len(out) - s]
     return out
 
 
@@ -100,9 +139,11 @@ def main():
                 sound, shown, rest = breath, "Huss, huss, huss! Huss, huss, huss!", .3
             else:
                 sound, (_, shown, rest) = take(engine, line[0]), line
+                rest *= REST if rest < .6 else 1
             long, words = len(sound) / RATE, shown.split()
             size = np.cumsum([0] + [len(w) + 2 for w in words]) / sum(len(w) + 2 for w in words)  # Longer words take longer.
-            chapter["lines"].append({"start": round(now, 3), "end": round(now + long, 3), "words": [[w, round(now + long * s, 3)] for w, s in zip(words, size)]})
+            starts = PUFFS if line == HUSS else long * size
+            chapter["lines"].append({"start": round(now, 3), "end": round(now + long, 3), "words": [[w, round(now + s, 3)] for w, s in zip(words, starts)]})
             voice += [sound, np.zeros(int(rest * RATE))]
             now += long + rest
         chapter["end"] = round(now, 3)
@@ -156,7 +197,7 @@ def main():
     mix = voice + music + effects
     sf.write(TAKES / "mix.wav", np.clip(mix, -1, 1), RATE)
     sf.write(TAKES / "voice.wav", voice, RATE)  # Only the voice, to check the words.
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(TAKES / "mix.wav"), "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "44100", "-ac", "1", "-b:a", "80k", str(OUT / "story.mp3")], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(TAKES / "mix.wav"), "-af", "loudnorm=I=-16:TP=-2:LRA=11,aresample=44100,alimiter=limit=0.7:level=false", "-ar", "44100", "-ac", "1", "-b:a", "112k", str(OUT / "story.mp3")], check=True)
     (OUT / "story.json").write_text(json.dumps({"length": round(total, 3), "chapters": chapters}, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print("done:", round(total, 1), "seconds,", (OUT / "story.mp3").stat().st_size // 1024, "KB")
 

@@ -97,13 +97,13 @@ export function film(t: number, aspect: number): Frame { // aspect = width / hei
     const part = clamp((t - SHOTS[i].t) / (SHOTS[i].blend ?? 1.1)), soft = part * part * part * (part * (6 * part - 15) + 10), old = place(SHOTS[i - 1]);
     if (soft < 1) { now.eye.lerpVectors(old.eye, now.eye, soft); now.look.lerpVectors(old.look, now.look, soft); }
   }
-  const breath = [from(0, 3), from(2, 4), from(6, 3), from(8, 6)].find((s) => t > s - 0.05 && t < s + 2.35), dark = slide(t, from(0, 3) - 0.35, from(0, 3) + 0.1) * (1 - slide(t, from(1) - 0.28, from(1) + 0.25));
+  const breath = [[0, 3], [2, 4], [6, 3], [8, 6]].map(([c, l]) => story.chapters[c].lines[l]).find((l) => t > l.start - 0.05 && t < l.end + 0.2), puffs = (breath?.words ?? []).map(([, s]) => s as number), puff = Math.max(0, puffs.findLastIndex((s) => s <= t)), dark = slide(t, from(0, 3) - 0.35, from(0, 3) + 0.1) * (1 - slide(t, from(1) - 0.28, from(1) + 0.25));
   const start = 1 - slide(t, to(0, 2) - 0.1, from(0, 3)), end = slide(t, from(8, 4), LENGTH - 0.6), color = C.move.clone();
   color.lerp(C.wait, slide(t, CHARGED - 0.4, CHARGED)).lerp(C.doubt, slide(t, QUIET, QUIET + 0.4)).lerp(C.paid, slide(t, YES - 0.2, YES + 0.2));
   return {
     ...now, shift: Math.max(start, end), lift: 0.6 + 0.4 * Math.max(start, end), shot: SHOTS[i],
     kid: { at, ...k }, copy: { at: other, ...c }, color,
-    huss: breath !== undefined ? 1 : 0, beat: breath === undefined ? 0 : clamp((t - breath - 0.05 - (t - breath > 1.07 ? 0.12 : 0)) / 0.32, 0, 5.99),
+    huss: breath ? 1 : 0, beat: breath ? puff + clamp((t - puffs[puff]) / 0.23, 0, 0.99) : 0,
     night: Math.max(dark, slide(t, QUIET, QUIET + 0.5) * (1 - slide(t, from(6) - 0.2, YES + 0.5))), beam: dark || t > from(4) - 0.6 && t < from(5) - 0.2 ? dark : 1,
     snapped: t > QUIET && t < YES, asked: t > from(5, 1) && t < YES + 0.6, cheer: slide(t, from(8, 6) - 0.2, from(8, 6) + 0.2),
     count: t > from(7) && t < from(7, 3) - 0.6, weighed: t > from(7),
