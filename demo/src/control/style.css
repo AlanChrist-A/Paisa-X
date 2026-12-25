@@ -71,16 +71,10 @@ code { font: .8125em/1.4 "Cascadia Mono", Consolas, monospace; overflow-wrap: an
 }
 .brand { /* The name at the top left. */
   position: fixed; z-index: 3; top: 1.25rem; left: 1.5rem; display: flex; align-items: center;
-  gap: .625rem; padding: .4rem .9rem .45rem .7rem; border-radius: 10px; background: var(--panel);
-  color: var(--ink); font-size: 1.5rem; font-weight: 740; font-stretch: 78%; line-height: 1;
-  text-decoration: none;
+  gap: .625rem; min-height: 2.75rem; color: #fff; font-size: 1.75rem; font-weight: 800; font-stretch: 82%; line-height: 1;
+  letter-spacing: .015em; -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; text-decoration: none; /* No box: the dark edge keeps the white name readable, day and night. */
 }
-.brand small { /* The words below the name. */
-  margin-top: .125rem; font-size: .75rem; font-weight: 500; font-stretch: 100%; line-height: 1;
-}
-.brand svg { /* The logo. */
-  width: 2rem; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round;
-}
+.brand img { width: 2.25rem; } /* The logo. */
 .dock { /* The panel on the right. It scrolls by itself. */
   position: fixed; z-index: 2; inset: 0 0 0 auto; width: var(--dock); padding: 2rem 2rem 3rem;
   overflow: hidden auto; background: var(--panel);
@@ -616,9 +610,8 @@ dt { font-weight: 660; } /* A word that is explained. */
   .shell:not(.telling) .stage { position: relative; inset: auto; height: 52svh; }
   .shell { padding-bottom: 4.5rem; } /* Room for the tabs at the bottom. */
   .telling { padding: 0; } /* Not in the story. */
-  .brand { top: .875rem; left: 1rem; padding: .3rem .7rem .35rem .5rem; font-size: 1.25rem; } /* A smaller name. */
-  .brand svg { width: 1.75rem; } /* A smaller logo. */
-  .brand small { font-size: .6875rem; } /* Smaller words below it. */
+  .brand { top: .875rem; left: 1rem; font-size: 1.375rem; } /* A smaller name. */
+  .brand img { width: 2rem; } /* A smaller logo. */
   .dock, .wide .dock { /* The panel becomes the normal page. */
     position: static; width: auto; translate: none; visibility: visible; overflow: clip visible;
     padding: 1.5rem 1rem 2rem;

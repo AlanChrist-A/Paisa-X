@@ -1,4 +1,4 @@
-"""WHAT: makes the sound of the front page story: the narrator, the "huss" breaths, the music and the effects.
+"""WHAT: makes the sound of the front page story: the narrator, his "huss" chant, the music and the effects.
 WHY: every sound is made here, so nothing is copied from someone else's video.
 HOW: the free Kokoro voice (Apache 2.0 licence) reads LINES on this computer. Then the film gets two files:
      ../src/control/story.mp3 (the sound) and ../src/control/story.json (when each word is spoken).
@@ -21,32 +21,35 @@ TAKES = HERE / ".takes"  # The kept sentences.
 VOICE, FAST = "am_adam", 1.33  # Playing the voice faster also makes it higher. That is the sound of these videos.
 RATE = int(24000 * FAST)  # Kokoro makes 24,000 numbers a second. We play more of them per second.
 
-HUSS = "huss"  # Three breaths, twice.
-PUFFS = [.03 + i * .228 + (i > 2) * .34 for i in range(6)]  # When each breath starts.
+HUSS = "HUSS! HUSS! HUSS! HUSS! HUSS! HUSS!"  # The chant as it is shown: one word per breath.
+CHANT = "hˈʌs! hˈʌs! hˈʌs!"  # The same in sound letters, so the voice says "huss" and not "hush".
+BEAT = .23  # Seconds from one "huss" to the next, like in the reels.
 REST = .8  # The narrator hardly breathes between sentences. Only the long silences stay as they are.
+# The story has the shape of these videos: a rule, "except me", a silly detail (the socks) that comes back, and an ending that turns the rule around.
 # One list per chapter. A line is (what is said, what is shown, silence after it in seconds).
+# CAREFUL: the film (hall/film.ts) and the effects below count these lines. Change the words freely, but keep the number of lines.
 LINES = [
-    # Chapter 1: the kid says what is wrong.
-    [("In this town,", "In this town,", .1), ("every payment gets a reply.", "every payment gets a reply.", .32), ("Except mine.", "Except mine.", .3), HUSS],
+    # Chapter 1: the rule, and the one it does not work for.
+    [("In this town,", "In this town,", .1), ("everybody gets paid.", "everybody gets paid.", .32), ("Except me.", "Except me.", .3), HUSS],
     # Chapter 2: the name is written down.
-    [("You see, I am a payment.", "You see, I am a payment.", .28), ("Four hundred ninety nine rupees.", "₹499.", .32), ("Before I go anywhere,", "Before I go anywhere,", .1),
-     ("the town writes down my name.", "the town writes down my name.", .34), ("Click pay twice?", "Click Pay twice?", .3), ("Same name.", "Same name.", .28), ("Still one of me.", "Still one of me.", .5)],
+    [("You see, I'm a payment.", "You see, I’m a payment.", .28), ("Four hundred ninety nine rupees. For socks.", "₹499. For socks.", .32), ("Before I take one step,", "Before I take one step,", .1),
+     ("the town writes my name in a big book.", "the town writes my name in a big book.", .34), ("Click pay twice?", "Click Pay twice?", .3), ("Same name, same book.", "Same name, same book.", .28), ("Still just one me.", "Still just one me.", .5)],
     # Chapter 3: the router picks a bank.
-    [("Then the router picks my bank.", "Then the router picks my bank.", .3), ("It knows who answers,", "It knows who answers,", .12), ("and who keeps failing.", "and who keeps failing.", .34),
-     ("Today, it says bravo.", "Today, it says bravo.", .3), HUSS],
+    [("Then the router checks every bank.", "Then the router checks every bank.", .3), ("Who picks up?", "Who picks up?", .2), ("Who keeps falling over?", "Who keeps falling over?", .34),
+     ("Today, it sends me to bravo.", "Today, it sends me to Bravo.", .3), HUSS],
     # Chapter 4: the reply is lost.
-    [("Bravo takes the money.", "Bravo takes the money.", .4), ("And then,", "And then,", .7), ("nothing.", "nothing.", 2.4), ("Not a yes.", "Not a yes.", .35), ("Not a no.", "Not a no.", .9)],
+    [("Bravo takes the money.", "Bravo takes the money.", .4), ("And then,", "And then,", .7), ("nothing.", "nothing.", 2.4), ("Not a yes.", "Not a yes.", .35), ("Not even a no.", "Not even a no.", .9)],
     # Chapter 5: what a careless system would do.
-    [("Now, a careless town", "Now, a careless town", .1), ("would just send me again.", "would just send me again.", .35), ("And the customer pays twice.", "And the customer pays twice.", .8)],
+    [("Now, the next town over", "Now, the next town over", .1), ("would just send me again.", "would just send me again.", .35), ("And somebody pays twice for socks.", "And somebody pays twice for socks.", .8)],
     # Chapter 6: what Paisa-X does.
-    [("But not this town.", "But not this town.", .35), ("This town waits.", "This town waits.", .4), ("And the recovery worker goes to ask.", "And the recovery worker goes to ask:", .35),
-     ("Did you take the money?", "did you take the money?", .9)],
-    [("Bravo says yes.", "Bravo says yes.", .35), ("So I am paid.", "So I am paid.", .3), ("One time.", "One time.", .3), HUSS],  # Chapter 7: paid, one time.
+    [("But not this town.", "But not this town.", .35), ("This town waits.", "This town waits.", .4), ("Then somebody goes over there and asks:", "Then somebody goes over there and asks:", .35),
+     ("Did you take the money?", "“Did you take the money?”", .9)],
+    [("Bravo says yes.", "Bravo says yes.", .35), ("So I'm paid.", "So I’m paid.", .3), ("Once.", "Once.", .3), HUSS],  # Chapter 7: paid, one time.
     # Chapter 8: the money check.
-    [("Then they count everything.", "Then they count everything.", .32), ("Our books.", "Our books.", .28), ("The banks' books.", "The banks' books.", .4), ("Zero rupees difference.", "₹0.00 difference.", .9)],
-    # Chapter 9: now the visitor tries it.
+    [("Then the town counts every rupee.", "Then the town counts every rupee.", .32), ("Our book.", "Our book.", .28), ("The banks' books.", "The banks’ books.", .4), ("Zero rupees missing.", "₹0.00 missing.", .9)],
+    # Chapter 9: now the visitor tries it, and the rule turns around.
     [("So go on.", "So go on.", .3), ("Break a bank.", "Break a bank.", .25), ("Lose a reply.", "Lose a reply.", .25), ("Click pay twice.", "Click Pay twice.", .4), ("In this town,", "In this town,", .1),
-     ("the money still adds up.", "the money still adds up.", .35), HUSS],
+     ("nobody pays twice.", "nobody pays twice.", .35), HUSS],
 ]
 
 
@@ -59,7 +62,7 @@ def take(engine, text, phonemes=False):  # One spoken part. Read once, then kept
     sound = sf.read(file)[0]  # Load the kept sound.
     loud = np.flatnonzero(np.abs(sound) > .012)  # Cut the silence at both ends.
     sound = sound[max(0, loud[0] - 200): loud[-1] + 900]  # Leave a little air before and after.
-    return sound if phonemes else lively(sound)  # Sentences become lively, the breath stays as it is.
+    return lively(sound)  # Make it lively.
 
 
 def seconds(n):  # The time of each of n numbers.
@@ -94,31 +97,20 @@ def lively(sound):  # Makes high parts higher and low parts lower, so the voice 
     return np.interp(places[places < len(sound) - 1], np.arange(len(sound)), sound)  # Read the sound at those places.
 
 
-def huss(word, dice):  # Three fast breaths, twice. Each: a push of air, a short "uh" that jumps up and falls, and a sharp "s".
-    pitch = pitch_of(word)  # How high the word is.
-    voiced = np.flatnonzero(pitch)  # The places where there is a voice.
-    vowel = word[voiced[0] * 240: voiced[-1] * 240 + 720]  # Only the "uh" of the voice.
-    out = np.zeros(int(1.78 * RATE))  # Start with silence.
-    for i in range(6):  # Six breaths.
-        t = seconds(.125)  # An eighth of a second.
-        x = t / t[-1]  # 0 at the start, 1 at the end.
-        speed = 1.02 + .55 * np.sin(np.pi * x ** .8) + (i % 3 == 2) * .12  # The pitch goes up and down again. The third one is the highest.
-        places = np.cumsum(speed)  # Where to read next.
-        there = np.abs((places + len(vowel) - 1) % (2 * len(vowel) - 2) - (len(vowel) - 1))  # At the end of the vowel, read it backwards.
-        uh = np.interp(there, np.arange(len(vowel)), vowel)  # The "uh" at the new pitch.
-        uh = uh + 3 * (uh - soft(uh, 7))  # Brighter, like a shout.
-        uh = np.tanh(uh / np.abs(uh).max() * 2.2) * np.minimum(1, t / .012) * np.minimum(1, (t[-1] - t) / .03)  # A little rough, like somebody out of breath.
-        air = dice.normal(size=int(.2 * RATE))  # Noise = air.
-        time_ = np.arange(len(air)) / RATE  # The time of each number.
-        # A soft push of air that fades quickly.
-        breath = (soft(air, 4) - soft(air, 26)) * np.minimum(1, time_ / .02) * np.exp(-np.maximum(0, time_ - .05) * 30) * .2
-        hiss = air[: int(.075 * RATE)]  # A short piece of the same noise.
-        hiss = (hiss - soft(hiss, 4)) * np.sin(np.pi * np.arange(len(hiss)) / len(hiss)) * .6  # The "s": only the high part of the noise.
-        start = PUFFS[i]  # When this breath starts.
-        for sound, at in ((breath * .5, 0), (uh * .36, .03), (hiss * .5, .145)):  # Three layers: sound and its delay.
-            s = int((start + at) * RATE)  # The place in the list.
-            out[s: s + len(sound)] += sound[: len(out) - s]  # Add it to what is there.
-    return out  # All six.
+def chant(three):  # "Huss, huss, huss!", said twice by the narrator. Answers with the sound and the second when each word starts.
+    deep = soft(np.abs(soft(three, 25)), 1200)  # How loud the deep sounds are: the "uh" of each word. "h" and "s" are only air, so they vanish here.
+    loud = deep > deep.max() * .4  # The places where an "uh" is heard.
+    starts = np.flatnonzero(np.diff(loud.astype(int)) == 1)  # Where each one begins.
+    assert len(starts) == 3, starts / RATE  # The voice must say exactly three.
+    cuts = [0, *(int(s) - 1200 for s in starts[1:]), len(three)]  # Cut in the quiet moment before each "uh".
+    beats = [i * BEAT + (i > 2) * .27 for i in range(6)]  # An even beat, with a short breath after the third.
+    out = np.zeros(int((beats[-1] + .45) * RATE))  # Start with silence.
+    for i, beat in enumerate(beats):  # Six words.
+        word = three[cuts[i % 3]: cuts[i % 3 + 1]].copy()  # One of the three.
+        word[-200:] *= np.linspace(1, 0, 200)  # Fade its very end, so the cut makes no click.
+        s = int(beat * RATE)  # The place in the list.
+        out[s: s + len(word)] += word[: len(out) - s]  # Add it.
+    return out, beats  # The sound and the times.
 
 
 def note(pitch, long=.5):  # One soft wooden note, like a marimba.
@@ -140,20 +132,20 @@ def main():  # Makes both files.
 
     TAKES.mkdir(exist_ok=True)  # Make the folder if needed.
     dice = np.random.default_rng(7)  # The same "random" noise every time.
-    breath = huss(take(engine, "hˈʌs!", True), dice)  # The breath, made from one spoken "huss".
+    breath, puffs = chant(take(engine, CHANT, True))  # The chant: three husses in about 0.7 seconds, like in the reels.
     voice, chapters, now = [], [], .25  # All sounds, all chapters, and the time now.
     voice.append(np.zeros(int(now * RATE)))  # A short silence at the start.
     for lines in LINES:  # One chapter after the other.
         chapter = {"start": round(now, 3), "lines": []}  # When it starts, and its sentences.
         for line in lines:  # One sentence after the other.
-            if line == HUSS:  # The breath?
-                sound, shown, rest = breath, "Huss, huss, huss! Huss, huss, huss!", .3  # The sound, the words on the screen, and the silence after it.
+            if line == HUSS:  # The chant?
+                sound, shown, rest = breath, HUSS, .3  # The sound, the words on the screen, and the silence after it.
             else:  # A normal sentence.
                 sound, (_, shown, rest) = take(engine, line[0]), line  # The same three things.
                 rest *= REST if rest < .6 else 1  # Short silences become even shorter.
             long, words = len(sound) / RATE, shown.split()  # How long it is, and its words.
             size = np.cumsum([0] + [len(w) + 2 for w in words]) / sum(len(w) + 2 for w in words)  # Longer words take longer.
-            starts = PUFFS if line == HUSS else long * size  # When each word starts.
+            starts = puffs if line == HUSS else long * size  # When each word starts.
             # What the page needs to show each word at the right moment.
             chapter["lines"].append({"start": round(now, 3), "end": round(now + long, 3), "words": [[w, round(now + s, 3)] for w, s in zip(words, starts)]})
             voice += [sound, np.zeros(int(rest * RATE))]  # The sound, then the silence.

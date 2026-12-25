@@ -9,7 +9,7 @@ import story from "./story.json"; // Every sentence with the second it starts, a
 import sound from "./story.mp3"; // The recorded voice.
 
 const CHAPTERS: [string, string][] = [ // For each chapter: its title, and what the real system does there.
-  ["Every payment gets a reply, except this one", ""],
+  ["Everybody gets paid, except one", ""],
   [
     "Written down first",
     "Postgres saves the payment and its unique key before any gateway is called. A second click finds the same key, so no second payment is made."
@@ -41,7 +41,7 @@ const CHAPTERS: [string, string][] = [ // For each chapter: its title, and what 
 // All sentences in one list. Each one remembers its chapter.
 const LINES = story.chapters.flatMap((c, chapter) => c.lines.map((l) => ({ ...l, chapter }))),
   PACE = 0.2;
-const HUSS = "Huss,"; // The breaths are a sound, so screen readers skip them.
+const HUSS = "HUSS!"; // The chant is a sound, so screen readers skip it.
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches; // Did the person ask their computer for less motion?
 
 export function Tale({ hall, begin }: { hall: World | null; begin: () => void }) { // hall = the 3D town, begin = starts the guided tour.
@@ -144,8 +144,8 @@ export function Tale({ hall, begin }: { hall: World | null; begin: () => void })
     <main className="tale" style={{ height: `${story.length * PACE * 100 + 100}svh` }}>
       {/* The opening words. */}
       <header className={opening ? "talk on" : "talk"} inert={!opening}>
-        <h1>In this town, every payment gets a reply. Except mine.</h1>
-        <p>Paisa-X is a payment system you can break. Scroll, or press play, and follow ₹499 through a lost reply.</p>
+        <h1>In this town, everybody gets paid. Except me.</h1>
+        <p>Paisa-X is a payment system you can break. Scroll, or press play, and follow ₹499 for socks through a lost reply.</p>
       </header>
       {/* The full story as hidden text, for screen readers and search engines. */}
       {CHAPTERS.slice(1, -1).map(([title, text], i) => <section className="hidden" key={title}>
@@ -166,7 +166,7 @@ export function Tale({ hall, begin }: { hall: World | null; begin: () => void })
       </div>}
       {/* The end: three ways to go on. */}
       <footer className={ended ? "talk on" : "talk"} inert={!ended}>
-        <h2>In this town, the money still adds up.</h2>
+        <h2>In this town, nobody pays twice.</h2>
         <p>Do not take our word for it. Break something, then check the money yourself.</p>
         <p className="acts">
           <a className="button main" href="#break">Break a gateway</a>

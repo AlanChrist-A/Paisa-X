@@ -52,7 +52,7 @@ The menu shows the four screens most visitors need: Live, Pay, Break and Money. 
 |---|---|---|
 | Behind the page | The real API, Postgres, Kafka, Redis and workers | `demo/src/control/browser.ts`, a small copy of the rules that runs in the visitor's browser |
 | Why | Proof that the real system works | GitHub Pages is free and only serves files. A shared server would cost money, and one visitor could break it for the others |
-| Label | None | "Simulation in your browser", and the Guide says what is real |
+| Label | None | The Live, Pay and Guide pages say that it is a simulation |
 
 **Trade-off:** the main rules exist twice, in Python and in TypeScript. `demo/browser.test.ts` checks the money rules under all 12 failures, and `tests/test_export.py` checks that gateway settings and saved results are the same. The copy leaves out crash recovery, the health scores shared through Redis, and the learning router.
 

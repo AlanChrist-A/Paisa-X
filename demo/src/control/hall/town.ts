@@ -210,6 +210,7 @@ export class Town { // The whole town.
       })
     );
     this.sky.renderOrder = -1; // Draw it first.
+    this.sky.frustumCulled = false; // Always draw it.
     scene.add(this.sky); // Add it.
     const cloud = new Model(false).box(9, 2, 4, 0xffffff).box(5, 2, 4.6, 0xffffff, -0.6, 1.2) // A cloud of three boxes.
       .box(4, 1.6, 3.4, 0xffffff, 3.6, 0.5, 0.8)
@@ -327,8 +328,9 @@ export class Town { // The whole town.
     this.crowd = new Crowd(scene, free); // Create the people.
   }
 
-  update(time: number, night: number, cheer: number, still: boolean) { // night = 0 to 1, cheer = everybody pumps their fists, still = no movement.
+  update(time: number, night: number, cheer: number, still: boolean, eye: THREE.Vector3) { // eye = where the camera is, night = 0 to 1, cheer = everybody pumps their fists, still = no movement.
     const d = new THREE.Object3D(), t = still ? 0 : time; // A helper for the numbers, and the time.
+    this.sky.position.copy(eye); // The sky moves with the camera, so its far side is never too far away to be drawn.
     (this.sky.material as THREE.MeshBasicMaterial).color.setRGB(1, 1, 1).lerp(new THREE.Color(0x0e1316), night); // The sky gets dark.
     (this.clouds.material as THREE.MeshBasicMaterial).color.setRGB(1, 1, 1).lerp(new THREE.Color(0x20272b), night); // The clouds too.
     // Lit at night.

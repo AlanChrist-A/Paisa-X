@@ -5,10 +5,11 @@
 import { StrictMode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client"; // Puts React into the page.
 // The helper that talks to the server, and the shapes of its answers.
-import { call, either, IN_BROWSER, type Live, type Move, type Options } from "./api";
+import { call, either, type Live, type Move, type Options } from "./api";
 import "@fontsource-variable/anek-latin/wdth.css"; // The typeface, stored with the page. It works offline.
 import { GuidePage, makeTour } from "./guide"; // The Guide screen and the tour steps.
 import { World, type Reel, type Say } from "./hall/world"; // The 3D town.
+import logo from "./logo.svg"; // The logo. index.html uses the same file for the browser tab.
 import { Icon } from "./parts"; // Small drawings for the menu.
 import { BreakPage, ExperimentsPage, LivePage, MoneyPage, PayPage, PaymentsPage, StoryPage } from "./screens"; // The other screens.
 import "./style.css"; // Colours and layout.
@@ -156,12 +157,9 @@ function App() { // The whole page.
       <div className="stage" ref={host} />
       {/* The logo. A click goes back to the start. */}
       <a className="brand" href="#home" aria-label="Paisa-X, start">
-        {/* One line that splits into three: one payment, many roads. */}
-        <svg viewBox="0 0 32 32" aria-hidden="true">
-          <path d="M3 16h7c7 0 6-9 13-9h6M10 16c7 0 6 9 13 9h6M10 16h19" />
-        </svg>
-        {/* Never let a visitor think that the public page is the real system. */}
-        <span>Paisa-X{IN_BROWSER && <small>Simulation in your browser</small>}</span>
+        {/* The drawing says nothing new, so screen readers skip it (alt=""). */}
+        <img src={logo} alt="" />
+        <span>Paisa-X</span>
       </a>
       {/* The scroll story has the whole screen. */}
       {story && <Tale hall={hall} begin={begin} />}

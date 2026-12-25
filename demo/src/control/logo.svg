@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke-linecap="round">
+  <!-- WHAT: the logo, also used as the icon of the browser tab. An X made of two roads. -->
+  <!-- WHY: one payment gets through (yellow), the other road is broken (white). The dark edge keeps it readable on every background, so it needs no box. -->
+  <path d="M26 6 6 26" stroke="#171b1a" stroke-width="11.5" />
+  <path d="M26 6 6 26" stroke="#fff" stroke-width="6.5" />
+  <path d="M6 6 26 26" stroke="#171b1a" stroke-width="11.5" />
+  <path d="M6 6 26 26" stroke="#ffc400" stroke-width="6.5" />
+</svg>

@@ -578,7 +578,7 @@ export class World {
     this.track.update(dt); // the experiment,
     this.bits.update(dt); // sparks and smoke,
     this.parcels.update(dt, this.star); // the cards,
-    this.town.update(this.time, this.night, this.frame3?.cheer ?? 0, this.still); // and the town.
+    this.town.update(this.time, this.night, this.frame3?.cheer ?? 0, this.still, this.camera.position); // and the town.
     if (this.tale !== null) this.act(); else this.direct(dt); // Story or live?
     if (this.born < 2.4 || this.still) this.rise(dt); // At the start the banks grow out of the ground.
 
