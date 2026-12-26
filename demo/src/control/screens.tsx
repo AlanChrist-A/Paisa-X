@@ -156,8 +156,8 @@ export function LivePage(shared: Shared) {
       <Head title="Live">
         {either(
           "Every card is a real payment moving through Paisa-X.",
-          "Every card is one simulated payment, following the rules of the real system."
-        )} Click a card to see its story, or a bank building to break that gateway.</Head>
+          "Every card is one simulated payment."
+        )} Click a card for its story, or a bank to break it.</Head>
       <div className="aim">
         <Choices // The traffic speed.
           label="Payments per second"
@@ -168,11 +168,10 @@ export function LivePage(shared: Shared) {
         {/* Sends the camera to the next card. */}
         {live.rate > 0 && hall && <button onClick={() => hall.next()}>Follow a payment</button>}
       </div>
-      <h2>Gateways, last minute</h2>
-      {/* The five gateways as text. {...shared} passes everything on. */}
-      <Lanes {...shared} />
         {/* The chart. */}
         <PaymentChart bars={live.bars} seconds={live.bucket_seconds} />
+        {/* The five gateways as text. {...shared} passes everything on. */}
+        <Fold title="Gateways, last minute"><Lanes {...shared} /></Fold>
         {/* Numbers that most visitors do not need at once. */}
         <Fold title="Not settled yet">
           {/* dl, dt and dd are the HTML tags for a list of names and values. */}
@@ -321,7 +320,7 @@ export function PayPage({ options, test = "once", run, hall, sync }: Shared & { 
             {Object.entries(TESTS).map(([key, [name, about]]) => ( // One radio button per test.
               <label key={key} className="choice">
                 <input type="radio" name="test" checked={form.test === key} onChange={() => set({ test: key })} />
-                <span><b>{name}</b>{about}</span>
+                <span><b>{name}</b><span>{about}</span></span>
               </label>
             ))}
           </fieldset>
@@ -339,14 +338,10 @@ export function PayPage({ options, test = "once", run, hall, sync }: Shared & { 
         </form>
         {/* aria-live reads new answers out loud for people who cannot see them. */}
         <section aria-live="polite" ref={answers}>
-          <h2>What the API answered</h2>
+          {/* Nothing here until something was sent. */}
+          {(state || result) && <h2>What the API answered</h2>}
           {state === "error" && <p className="alert">{error}</p>}
-          {/* Nothing to show yet. */}
-          {!result && state !== "error" && <p className="hint">
-            {state === "sending"
-              ? "Waiting for the gateway"
-              : "Nothing sent yet. Each request will appear here with its status code and time."}
-          </p>}
+          {state === "sending" && <p className="hint">Waiting for the gateway</p>}
           {/* One row per request. */}
           {result && <>
             <ol className="answers">{result.answers.map((a, i) => (
@@ -423,7 +418,7 @@ function why(a: Story["attempts"][number]) { // Why the router chose this gatewa
   return "It had the best recent success rate. On a tie, the fixed priority order decides.";
 }
 
-function Ask({ data, act }: { data: Story; act: (gateway: string, attempt: string, action: string) => void }) { // The person plays the customer, or a gateway with a bug.
+export function Ask({ data, act }: { data: Story; act: (gateway: string, attempt: string, action: string) => void }) { // The person plays the customer, or a gateway with a bug.
   const { payment: p, attempts } = data; // Short names.
   const waiting = attempts.filter((a) => a.really === "AWAITING_CUSTOMER"); // The gateway would still take the money.
   // One box for each open prompt.
@@ -463,7 +458,7 @@ function Ask({ data, act }: { data: Story; act: (gateway: string, attempt: strin
   </>;
 }
 
-function useStory(id: string, run: Run, sync: () => void) { // One payment, refreshed, and the buttons that change it.
+export function useStory(id: string, run: Run, sync: () => void) { // One payment, refreshed, and the buttons that change it.
   const poll = usePoll<Story>(`payments/${id}`); // Ask for its story again and again.
   const act = async (gateway: string, attempt: string, action: string) => { // Plays the customer or the gateway.
     await run(`customer/${gateway}/${attempt}/${action}`); // Do it,
@@ -667,6 +662,7 @@ export function BreakPage({ live, options, run, aim }: Shared & { aim: string })
   const [kind, setKind] = useState("outage"); // The chosen kind of failure.
   const [value, setValue] = useState(String(options.faults.outage.value)); // How strong it is. The server knows a good default.
   const [seconds, setSeconds] = useState("120"); // How long it lasts.
+  const [begun, setBegun] = useState(""); // The ready-made failure that was started last.
   const info = options.faults[kind]; // The help text and limits of the chosen failure.
   const target = gateway || "all gateways"; // Empty means all of them.
   const start = async (k: string, strength = options.faults[k].value) => { // One failure on the chosen gateway, or on all of them.
@@ -675,7 +671,7 @@ export function BreakPage({ live, options, run, aim }: Shared & { aim: string })
   };
   return (
     <>
-      <Head title="Break things">Click a building, or choose it here. Every failure looks different, and everything repairs itself when the time is over.</Head>
+      <Head title="Break things">Click a bank, or choose it here. Everything repairs itself when the time is over.</Head>
       <div className="aim">
         <Choices
           label="Where"
@@ -691,25 +687,24 @@ export function BreakPage({ live, options, run, aim }: Shared & { aim: string })
           // Remember the time.
           onPick={setSeconds} />
       </div>
-      <p className="note">Break all gateways to be sure your own payment is affected. Break one gateway to see the router move traffic away from it.</p>
         <section>
           <h2>Ready-made failures</h2>
           <ul className="scenarios">{SCENARIOS.map((s) => ( // One row per ready-made failure.
-            <li key={s.name}><div><h3>{s.name}</h3><p>{s.see}</p></div><button onClick={async () => { // Press once: every failure in the list starts.
+            <li key={s.name}><div><h3>{s.name}</h3>{begun === s.name && <p role="status">{s.see}</p>}</div><button onClick={async () => { // Press once: every failure in the list starts.
+              setBegun(s.name); // Show what to look for.
               for (const k of s.kinds) await start(k);
             // The button only says Start, so screen readers get the full sentence.
             }} aria-label={`Start on ${target}: ${s.name}`}>Start</button></li>
           ))}</ul>
         </section>
         <section>
-          <h2>Active now</h2>
           {/* What is broken now, and for how long. */}
-          {live.faults.length ? <ul className="active">
+          {live.faults.length > 0 && <><h2>Active now</h2><ul className="active">
             {live.faults.map((f, i) => <li key={i}>
               <span><b>{f.gateway}</b> {options.faults[f.kind]?.name ?? f.kind}</span>
               <span className="num">{f.seconds_left}s</span>
             </li>)}
-          </ul> : <p className="hint">Nothing is broken.</p>}
+          </ul></>}
           <Fold title="Build your own failure"><form onSubmit={(e) => { // For people who want more control.
             e.preventDefault(); // Stay on this page.
             start(kind, Number(value)); // Text -> number.
@@ -788,21 +783,22 @@ export function MoneyPage({ hall }: Shared) {
           {busy ? "Checking every payment" : report ? "Check again" : "Check the money"}
         </button>
         {error && <p className="alert" role="alert">{error}</p>}
-          <section>
+          {/* The rules appear together with their results. */}
+          {report && <section>
             <h2>Rules that must never break</h2>
             <ul className="rules">{Object.entries(RULES).map(([k, rule]) => { // One line per rule.
-              const n = report?.violations[k]; // How often it was broken. undefined = not checked yet.
-              // No colour, red or green.
-              return <li key={k} className={n === undefined ? "" : n ? "wrong" : "fine"}>
+              const n = report.violations[k]; // How often it was broken.
+              // Red or green.
+              return <li key={k} className={n ? "wrong" : "fine"}>
                 <span>{rule}</span>
-                <b className="num">{n === undefined ? "not checked" : `${n} found`}</b>
+                <b className="num">{n} found</b>
               </li>;
             })}</ul>
             {/* Links to the wrong payments. This should always stay empty. */}
-            {!!report?.wrong.length && <p>Look at: {report.wrong.map((id) => <a key={id} href={`#payments/${id}`}>
+            {!!report.wrong.length && <p>Look at: {report.wrong.map((id) => <a key={id} href={`#payments/${id}`}>
               {id.slice(0, 8)} </a>)}
             </p>}
-          </section>
+          </section>}
           {/* Money on its way is not an error. It is shown so nobody has to guess. */}
           {report && <Fold title="Still moving">
             <dl className="counts">

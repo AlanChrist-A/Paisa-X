@@ -7,13 +7,18 @@ import { createRoot } from "react-dom/client"; // Puts React into the page.
 // The helper that talks to the server, and the shapes of its answers.
 import { call, either, type Live, type Move, type Options } from "./api";
 import "@fontsource-variable/anek-latin/wdth.css"; // The typeface, stored with the page. It works offline.
-import { GuidePage, makeTour } from "./guide"; // The Guide screen and the tour steps.
+import { GuidePage } from "./guide"; // The Guide screen.
 import { World, type Reel, type Say } from "./hall/world"; // The 3D town.
 import logo from "./logo.svg"; // The logo. index.html uses the same file for the browser tab.
 import { Icon } from "./parts"; // Small drawings for the menu.
 import { BreakPage, ExperimentsPage, LivePage, MoneyPage, PayPage, PaymentsPage, StoryPage } from "./screens"; // The other screens.
 import "./style.css"; // Colours and layout.
 import { Tale } from "./tale"; // The scroll story.
+import { Tour } from "./tour"; // The guided tour.
+
+// A fresh visit always starts on the home page, even if the browser remembered the address of another page.
+if (location.hash) history.replaceState(null, "", location.pathname + location.search); // Removes the part after #.
+history.scrollRestoration = "manual"; // And at the top: the browser must not jump back to an old place.
 
 const MENU = { live: "Live", pay: "Pay", break: "Break", money: "Money" }; // Always visible: what most visitors come for.
 const MORE = { payments: "All payments", experiments: "Experiments", guide: "Guide", home: "In this town" }; // Behind "More".
@@ -44,13 +49,12 @@ function useHall() { // Creates the 3D scene once and listens to it.
 }
 
 function App() { // The whole page.
-  const [hash, setHash] = useState(location.hash.slice(1) || "home"); // The page name from the address. No name = the scroll story.
+  const [hash, setHash] = useState("home"); // The open page. It follows the part after # in the address.
   const [live, setLive] = useState<Live | null>(null); // The newest live numbers.
   const [options, setOptions] = useState<Options | null>(null); // Gateways, banks and failures for the menus.
   const [error, setError] = useState(""); // The last button that failed.
   const [offline, setOffline] = useState(false); // The server does not answer.
   const [open, setOpen] = useState(true); // The panel is visible.
-  const [tour, setTour] = useState<{ step: number; done: boolean } | null>(null); // The guided tour: which step, and whether its button was pressed.
   const { host, hall, say, free, reel, setReel } = useHall(); // Build the 3D scene.
   const panel = useRef<HTMLElement>(null); // The panel with the open screen.
   const last = useRef<number | null>(null); // The newest payment step we know.
@@ -114,33 +118,30 @@ function App() { // The whole page.
   }, [refresh]);
 
   const [page, id = ""] = hash.split("/"); // "payments/abc" becomes page = payments and id = abc.
-  const ready = live && options, story = !(page in PAGES) || page === "home"; // The scroll story is the front page.
+  const ready = live && options, tour = page === "tour", story = !tour && (!(page in PAGES) || page === "home"), // The scroll story is the front page.
+    telling = story || tour; // Both are scrolled over the full town, without panel and menu.
   useEffect(() => { if (hall && live) hall.update(live); }, [hall, live]); // New numbers: let the buildings and signs show them.
   useEffect(() => { // The page changed.
-    hall?.show(page === "payments" && id ? "story" : page in PAGES ? page : "home", id); // Move the camera to the right place in the town.
+    if (!tour) hall?.show(page === "payments" && id ? "story" : page in PAGES ? page : "home", id); // Move the camera to the right place in the town. The tour does it by itself.
     hall?.movie(page === "live"); // On Live the camera wanders by itself.
     setReel(null); // Forget the old replay.
     panel.current?.scrollTo(0, 0); // Start at the top of the panel.
     scrollTo(0, 0); // And at the top of the page.
-  }, [hall, page, id, setReel]);
+  }, [hall, page, id, tour, setReel]);
   useLayoutEffect(() => { // Tells the camera how much of the scene the panel covers.
     const measure = () => { // Layout effects run before the picture is shown, so nothing jumps.
       const wide = matchMedia("(min-width: 60rem)").matches; // On a wide screen the panel stands beside the scene. rem = the size of normal text.
-      hall?.panel(wide && !story && open && ready ? panel.current?.offsetWidth ?? 0 : 0); // The width in pixels, or 0 when nothing is covered.
+      if (tour) hall?.panel(wide ? innerWidth * -0.36 : 0, wide ? 0 : 1); // The tour's words stand at the left, or at the bottom of a phone.
+      else hall?.panel(wide && !story && open && ready ? panel.current?.offsetWidth ?? 0 : 0); // The width in pixels, or 0 when nothing is covered.
     };
     measure(); // Measure now,
     addEventListener("resize", measure); // and again when the window changes.
     return () => removeEventListener("resize", measure); // Clean-up.
-  }, [hall, open, story, ready]);
+  }, [hall, open, story, tour, ready]);
 
-  const steps = ready ? makeTour({ live, options, run }) : [], step = tour && steps[tour.step]; // The tour steps, and the one we are in.
   const shared = ready && { live, options, run, hall, sync }; // What every screen gets.
   const names = live ? [...new Set(live.faults.map((f) => f.gateway))] : [], // Gateways that are broken now. A Set removes doubles.
     kinds = live ? [...new Set(live.faults.map((f) => f.kind))] : []; // And in which ways.
-  const begin = () => { // Starts the tour.
-    setTour({ step: 0, done: false }); // At the first step.
-    location.hash = "guide"; // Next to the Guide.
-  };
   const link = ([key, name]: [string, string]) => <a // One menu entry.
     key={key} // For React's bookkeeping.
     href={`#${key}`} // A link inside this page.
@@ -152,7 +153,7 @@ function App() { // The whole page.
 
   return (
     // The class names switch the layout in style.css.
-    <div className={story ? "shell telling" : open ? "shell" : "shell wide"}>
+    <div className={telling ? "shell telling" : open ? "shell" : "shell wide"}>
       {/* The 3D picture is drawn in here. */}
       <div className="stage" ref={host} />
       {/* The logo. A click goes back to the start. */}
@@ -162,7 +163,9 @@ function App() { // The whole page.
         <span>Paisa-X</span>
       </a>
       {/* The scroll story has the whole screen. */}
-      {story && <Tale hall={hall} begin={begin} />}
+      {story && <Tale hall={hall} />}
+      {/* So has the guided tour. */}
+      {tour && shared && <Tour {...shared} error={offline ? "Lost contact with the server. Trying again." : error} />}
       {/* Still waiting for the first answer. */}
       {!story && !shared && <main className="loading">
         <h1>Paisa-X Control Room</h1>
@@ -174,7 +177,7 @@ function App() { // The whole page.
         </p>
       </main>}
       {/* The control room: everything below lies over the scene. */}
-      {!story && shared && <>
+      {!telling && shared && <>
         <div className="over">
           {/* Messages at the top. */}
           <div className="status" aria-live="polite">
@@ -193,31 +196,6 @@ function App() { // The whole page.
             {/* After dragging, the camera stays where the person left it. */}
             {free && <button className="main" onClick={() => hall?.release()}>Give the camera back</button>}
           </div>
-          {/* The box of the guided tour. */}
-          {step && <section className="tour" aria-label="Guided tour" aria-live="polite">
-            <p>Step {tour.step + 1} of {steps.length}</p>
-            {/* What this step is about. */}
-            <h2>{step.name}</h2>
-            {/* Before the button: why. After it: what to look for. */}
-            <p>{tour.done ? step.see : step.why}</p>
-            <div>
-              {tour.done // Was the button of this step pressed?
-                ? tour.step + 1 < steps.length ? <button // Is there another step?
-                  className="main"
-                  onClick={() => setTour({ step: tour.step + 1, done: false })}>Next step</button> : <button
-                    className="main"
-                    onClick={() => {
-                  setTour(null); // The last one closes the tour,
-                  location.hash = "guide"; // and goes back to the Guide.
-                }}>Finish</button>
-                : <button className="main" onClick={async () => { // Not yet: show the button that does the real thing.
-                  await step.act(); // Wait until it is done.
-                  setTour({ ...tour, done: true }); // Then show what to look for.
-                }}>{step.button}</button>}
-              {/* Leave at any time. */}
-              <button onClick={() => setTour(null)}>End tour</button>
-            </div>
-          </section>}
           {/* What the camera is looking at. */}
           {say && <p className="say">
             <b>{say.title}</b>
@@ -244,7 +222,7 @@ function App() { // The whole page.
               : page === "experiments" ? <ExperimentsPage {...shared} />
               : page === "live" ? <LivePage {...shared} />
               // Anything else: the Guide.
-              : <GuidePage start={begin} />}
+              : <GuidePage />}
           </div>
         </main>
         <button // The small handle at the edge of the panel.

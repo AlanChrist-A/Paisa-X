@@ -17,14 +17,22 @@ A one-minute film in the style of the "In this town" reels. One example payment,
 
 The words, voice, music and models are our own. The voice is the free Kokoro model (Apache 2.0), run offline and played 1.33 times faster. Nothing is copied from a reel or from Roblox, because those belong to their makers. After a change to the script, run `voice.py` again: the pictures follow the new times by themselves. People who asked for less motion get one still camera position per line.
 
+## The guided tour
+
+Six steps that you scroll through over the full town: send traffic, break the busiest bank, click Pay twice, lose a reply, catch a bank's mistake, check the money. Each step has one sentence and one yellow button that does the real thing on the spot, and the camera flies to it. Code: `demo/src/control/tour.tsx`.
+
+A fresh visit always opens on the first page, even if the address ends in `#live`. Links inside the page work as usual.
+
 ## The seven screens
+
+The town fills the window. A screen is a dark glass sheet that floats at the right and can be hidden with its round button.
 
 The menu shows the four screens most visitors need: Live, Pay, Break and Money. The rest is behind **More**. Details that few people need are folded.
 
 
 | Screen | What it shows |
 |---|---|
-| Guide | A tour whose buttons do the real thing, what is real and what is simulated, and links to the code |
+| Guide | The way into the tour, what the colours mean, what is real and what is simulated, and links to the code |
 | Live | Cards moving through the town, each gateway's share, payments per 10 seconds, and which programs are running. The camera can follow one payment |
 | Pay | Pay once, click Pay twice, or reuse a key. You can also play the customer |
 | Payments | A replay of one payment with pause, slow motion and a slider, why that gateway was chosen, and what really happened to the money |

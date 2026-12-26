@@ -51,7 +51,7 @@ Read in this order. Each step needs only the ones before it.
 | 10 | [features.py (worker)](../src/paisa/workers/features.py), [parquet_sink.py](../src/paisa/workers/parquet_sink.py), [lake.py](../src/paisa/pipeline/lake.py) | How does raw data become a success rate? |
 | 11 | [engine.py](../simulator/engine.py) | How do you fake a gateway that fails on command? |
 | 12 | [lab.py](../src/paisa/replay/lab.py) and [the results](results/replay-report.md) | How do you compare two routers fairly? |
-| 13 | The page: [main.tsx](../demo/src/control/main.tsx), [screens.tsx](../demo/src/control/screens.tsx), then [hall/](../demo/src/control/hall) | How does live data become a moving town? |
+| 13 | The page: [main.tsx](../demo/src/control/main.tsx), [screens.tsx](../demo/src/control/screens.tsx), [tour.tsx](../demo/src/control/tour.tsx), then [hall/](../demo/src/control/hall) | How does live data become a moving town? |
 
 If you have one evening, do steps 1 to 7. That is the heart of the project.
 

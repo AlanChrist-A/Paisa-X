@@ -25,7 +25,8 @@
   --s2: #d9601a; /* Rolling. */
   --s3: #8a3f7c; /* Thompson. */
   /* The three routers: checked for colour blindness as a set. */
-  --dock: 27rem; /* Width of the panel. */
+  --glass: rgb(20 25 26 / .84); /* Dark glass: everything that floats over the town. */
+  --dock: 24rem; /* Width of the panel. */
   --out: cubic-bezier(.16, 1, .3, 1); /* How movements slow down: fast start, soft end. */
   color-scheme: light; /* Browser parts such as scrollbars use light colours. */
   /* Size, line height and typeface. The later names are used if the first is missing. */
@@ -75,34 +76,44 @@ code { font: .8125em/1.4 "Cascadia Mono", Consolas, monospace; overflow-wrap: an
   letter-spacing: .015em; -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; text-decoration: none; /* No box: the dark edge keeps the white name readable, day and night. */
 }
 .brand img { width: 2.25rem; } /* The logo. */
-.dock { /* The panel on the right. It scrolls by itself. */
-  position: fixed; z-index: 2; inset: 0 0 0 auto; width: var(--dock); padding: 2rem 2rem 3rem;
-  overflow: hidden auto; background: var(--panel);
-  transition: translate .6s var(--out), visibility .6s; outline: 0;
+.dock, nav, #more, .remote > .button, .acts > :not(.main) { /* One material for everything that floats: dark glass. The town shines through. */
+  background: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: 0 12px 40px rgb(10 14 15 / .28), inset 0 0 0 1px rgb(255 255 255 / .09);
 }
-.wide .dock { translate: 100%; visibility: hidden; } /* Hidden panel: pushed out to the right. */
-.toggle { /* The small handle that hides the panel. */
-  position: fixed; z-index: 2; top: calc(50% - 2rem); right: var(--dock); width: 1.75rem;
-  height: 4rem; padding: 0; border: 0; border-radius: 10px 0 0 10px; background: var(--panel);
-  transition: right .6s var(--out), background .2s;
+.dock { /* The panel: a sheet at the right that floats over the town and scrolls by itself. */
+  /* The same names as in :root, with colours for a dark background. */
+  --panel: #1b2021; --raise: rgb(255 255 255 / .1); --line: rgb(255 255 255 / .15); --edge: #8d9793;
+  --ink: #f3f5f3; --soft: #bcc4c1; --bad: #ff9c8e; --good: #55d3ab;
+  --s1: #2fae95; --s3: #b56aa6; /* Two of the three routers, lighter. Checked again for colour blindness. */
+  color-scheme: dark; accent-color: var(--act); caret-color: var(--ink); color: var(--ink);
+  scrollbar-color: rgb(255 255 255 / .3) transparent; scrollbar-width: thin;
+  position: fixed; z-index: 2; inset: 5rem 1.25rem auto auto; width: var(--dock); max-height: calc(100svh - 11rem);
+  padding: 1.375rem 1.5rem 1.5rem; border-radius: 20px; overflow: hidden auto; outline: 0;
+  transform-origin: calc(100% - 2rem) 2rem; /* It grows out of its own button. */
+  transition: scale .35s var(--out), opacity .25s, visibility .35s;
 }
-.wide .toggle { right: 0; } /* Without the panel it sits at the edge. */
+.dock h1 { padding-right: 3rem; font-size: 2rem; } /* Room for the button in the corner. */
+.dock h2 { margin-top: 1.75rem; font-size: 1.1875rem; } /* Smaller headings, closer together. */
+.wide .dock { scale: .94; opacity: 0; visibility: hidden; transition-duration: .2s; } /* Hidden. Leaving is quicker than arriving. */
+.toggle { /* The round button in the corner of the panel. It stays there when the panel is hidden. */
+  position: fixed; z-index: 3; top: 5.875rem; right: 2.125rem; width: 2.75rem; min-height: 2.75rem; padding: 0;
+  border: 0; border-radius: 50%; background: rgb(255 255 255 / .1); color: #fff;
+}
+.toggle:hover:enabled { background: rgb(255 255 255 / .2); } /* Under the pointer. */
+.wide .toggle { background: var(--glass); } /* Alone on the town it needs its own background. */
 .wide .toggle .icon { rotate: 180deg; } /* Its arrow points the other way. */
-.toggle:active:enabled { scale: none; } /* It does not shrink when pressed. */
-.page { animation: arrive .55s var(--out); } /* A new page slides in. */
-@keyframes arrive { from { translate: 2.5rem 0; opacity: .2; } } /* It starts a little to the right. */
+.page { animation: arrive .3s var(--out); } /* A new page comes in softly. */
+@keyframes arrive { from { translate: 0 .5rem; opacity: 0; } } /* It starts a little lower. */
 .loading { position: fixed; inset: auto auto 6rem 1.5rem; } /* Shown until the 3D town is ready. */
 .loading p { margin-top: .5rem; } /* Its text. */
 .over { /* Messages over the town. Clicks go through the empty space. */
-  position: fixed; z-index: 1; inset: 1.25rem var(--dock) 6rem 0; display: flex;
-  flex-direction: column; align-items: flex-start; gap: 1.25rem; padding: 0 1.5rem;
-  pointer-events: none; transition: right .6s var(--out);
+  position: fixed; z-index: 1; inset: 1.25rem 1.5rem 6rem; display: flex; flex-direction: column;
+  align-items: flex-start; pointer-events: none;
 }
 .over > * { pointer-events: auto; } /* The messages themselves can be clicked. */
-.wide .over { right: 0; } /* More room without the panel. */
 .status { /* The row at the top right. */
   align-self: flex-end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem;
-  min-height: 3rem; padding-left: 13rem; pointer-events: none;
+  padding-left: 13rem; pointer-events: none;
 }
 .status > * { pointer-events: auto; } /* These can be clicked. */
 .alarm { /* The red box that lists what is broken. */
@@ -113,39 +124,29 @@ code { font: .8125em/1.4 "Cascadia Mono", Consolas, monospace; overflow-wrap: an
 .alarm button { /* Its button is white too. */
   min-height: 2.25rem; border-color: transparent; background: #fff; white-space: nowrap;
 }
-.dock, .tour, .say, .alarm, .status .main, nav, #more { /* Floating boxes throw a soft shadow. */
-  box-shadow: 0 6px 28px rgb(23 27 26 / .16);
+@keyframes rise { from { translate: 0 1.25rem; opacity: 0; } } /* Things rise a little when they appear. */
+.say { /* The words about the followed payment. No box: the picture gets darker towards the corner. */
+  position: relative; margin-top: auto; max-width: min(26rem, 42vw); color: #fff; text-shadow: 0 1px 3px rgb(12 16 17 / .7);
 }
-.tour { /* The box of the guided tour. */
-  width: min(23rem, 100%); padding: 1.25rem 1.375rem 1.375rem; border-radius: 12px;
-  background: var(--panel); animation: rise .5s var(--out);
+.say::before { /* The soft shade behind the words. */
+  content: ""; position: absolute; z-index: -1; inset: -7rem -14rem -6rem -1.5rem; pointer-events: none;
+  background: radial-gradient(ellipse farthest-side at 0 100%, rgb(12 16 17 / .9) 35%, rgb(12 16 17 / .55) 65%, transparent);
 }
-.tour h2 { margin: .125rem 0 .5rem; font-size: 1.75rem; } /* Its title. */
-.tour p:first-child { color: var(--soft); font-size: .9375rem; } /* The step number above it. */
-.tour div { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.125rem; } /* Its buttons. */
-@keyframes rise { from { translate: 0 1.25rem; opacity: 0; } } /* Boxes rise a little when they appear. */
-.say { /* The box that explains the followed payment. */
-  margin-top: auto; max-width: 30rem; padding: .875rem 1.25rem 1rem; border-radius: 12px;
-  background: var(--panel);
-}
-/* The payment. tabular-nums = all digits have the same width, so numbers do not jump. */
-.say b { display: block; color: var(--soft); font-variant-numeric: tabular-nums; }
+.say b { display: block; font-variant-numeric: tabular-nums; } /* The payment. tabular-nums = all digits have the same width, so numbers do not jump. */
 .say span { /* What happens to it now. */
-  display: block; font-size: 1.375rem; font-weight: 600; font-stretch: 88%; line-height: 1.25;
+  display: block; font-size: 1.625rem; font-weight: 720; font-stretch: 85%; line-height: 1.15;
   text-wrap: balance;
 }
-.say a { display: inline-block; margin-top: .375rem; font-size: .9375rem; } /* The link to its story. */
+.say a { display: inline-block; margin-top: .375rem; color: #fff; } /* The link to its story. */
 
 /* The menu: four screens, and the rest behind "More". */
 nav { /* The dark bar at the bottom. */
-  position: fixed; z-index: 3; bottom: 1.25rem; left: calc((100vw - var(--dock)) / 2);
-  translate: -50%; display: flex; gap: .25rem; padding: .375rem; border-radius: 14px;
-  background: var(--plate); transition: left .6s var(--out);
+  position: fixed; z-index: 3; bottom: 1.25rem; left: 50vw; translate: -50%; display: flex;
+  gap: .25rem; padding: .375rem; border-radius: 16px;
 }
-.wide nav { left: 50vw; } /* Without the panel it sits in the middle of the window. */
 nav a, nav button { /* One entry of the menu. */
   display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 1.125rem;
-  border: 0; border-radius: 9px; color: var(--plate-soft); font-weight: 560; white-space: nowrap;
+  border: 0; border-radius: 10px; color: #d5dbd8; font-weight: 560; white-space: nowrap;
   text-decoration: none; transition: background .2s, color .2s;
 }
 nav a:hover, nav button:hover:enabled { color: #fff; background: var(--plate-2); } /* Under the pointer. */
@@ -155,13 +156,13 @@ nav a[aria-current], nav a[aria-current]:hover { /* The open page is yellow. */
 }
 nav button.here { color: #fff; background: var(--plate-2); } /* The open page is behind "More". */
 #more { /* The menu that opens above "More". */
-  inset: auto auto 5.25rem calc((100vw - var(--dock)) / 2 + 3.5rem); width: 14rem; margin: 0;
-  padding: .375rem; border: 0; border-radius: 14px; background: var(--plate);
+  inset: auto auto 5.25rem calc(50vw + 3.5rem); width: 14rem; margin: 0;
+  padding: .375rem; border: 0; border-radius: 16px; background: var(--plate); transform-origin: 30% 100%;
 }
-.wide #more { left: calc(50vw + 3.5rem); } /* It follows the bar. */
-#more:popover-open { display: grid; gap: .125rem; animation: rise .3s var(--out); } /* popover-open = the browser shows it now. */
+#more:popover-open { display: grid; gap: .125rem; animation: grow .2s var(--out); } /* popover-open = the browser shows it now. */
+@keyframes grow { from { scale: .95; opacity: 0; } } /* It grows out of its button. */
 
-/* The scroll story: the scene stays, the texts pass by. */
+/* The scroll story and the guided tour: the scene stays, the texts pass by. */
 .telling .stage { height: 100lvh; pointer-events: none; } /* The town is as high as the window, and the wheel scrolls the page. */
 .tale { position: relative; z-index: 1; } /* The scroll story. */
 .talk { /* One text block at the left. It is hidden until its turn. */
@@ -176,17 +177,29 @@ nav button.here { color: #fff; background: var(--plate-2); } /* The open page is
 }
 /* White words with a dark edge can be read on every picture. */
 .talk h1, .talk h2 { margin: 0; font-size: clamp(2.75rem, 5vw, 5rem); } /* clamp = never smaller than the first value, never bigger than the last. */
-.talk > p:not(.acts) { /* The sentences below. */
-  margin-top: 1.25rem; padding: .875rem 1.125rem 1rem; border-radius: 12px;
-  background: var(--panel); font-size: 1.1875rem; text-wrap: pretty;
+.talk::before { /* Not a box: the picture itself gets darker towards the words, and fades back to normal. */
+  content: ""; position: absolute; z-index: -1; inset: -60svh -16rem -60svh -6rem; pointer-events: none;
+  background: linear-gradient(90deg, rgb(12 16 17 / .8), rgb(12 16 17 / .74) 45%, rgb(12 16 17 / .42) 72%, rgb(12 16 17 / .12) 90%, transparent);
 }
-.talk small { /* The technical fact. */
-  margin-top: 1rem; padding: .5rem .75rem; border-radius: 8px; background: var(--panel);
-  color: var(--ink); width: fit-content;
+.talk > p:not(.acts), .yours > p { /* The sentences below. */
+  margin-top: 1.25rem; max-width: 30ch; color: #fff; font-size: clamp(1.3125rem, 1.7vw, 1.625rem); font-weight: 480;
+  line-height: 1.35; text-wrap: pretty;
 }
+.talk small { margin-top: 1.25rem; max-width: 46ch; color: #d5dbd8; } /* A quiet note. */
+.talk:focus { outline: 0; } /* The whole step gets the keyboard focus after Next. A frame around it would only disturb. */
+.talk :focus-visible, .remote :focus-visible { outline-color: var(--act); } /* On the dark picture the keyboard frame is yellow. */
+.yours { margin-top: 1.25rem; color: #fff; } /* In the tour: your own payment. */
+.yours > p { margin: 0; max-width: none; font-size: 1.125rem; } /* Its state. */
+.talk .tag.tag { color: #fff; } /* White in every state. The square keeps the colour. */
+.talk .ask { margin: .75rem 0 0; padding: 0; border: 0; } /* The question to you, without a frame. */
+.talk .ask .note { color: #d5dbd8; } /* The note below it. */
+.talk .ask button:not(.main) { border-color: rgb(255 255 255 / .5); color: #fff; } /* The second button. */
+.talk button:not(.main):hover:enabled, .talk .button:not(.main):hover, .remote .button:hover { background: rgb(60 69 70 / .9); } /* Under the pointer. */
+.talk:has(.ask) > .acts > .main { background: var(--glass); color: #fff; } /* While you are asked something, the answer is the yellow button, not Next. */
+.talk > .oops { color: #ffb3a8; } /* What went wrong. */
 .acts { display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 1rem; } /* A row of buttons. */
 .acts > * { min-height: 3rem; padding-inline: 1.25rem; font-size: 1.0625rem; } /* A little larger than normal buttons. */
-.acts > :not(.main), .remote > .button { background: var(--panel); border-color: transparent; } /* White, so they can be read on the picture. */
+.acts > :not(.main), .remote > .button { border-color: transparent; color: #fff; } /* White words on the dark glass. */
 .caption { /* The subtitles while the film plays. */
   position: fixed; inset: auto 0 2rem; display: grid; justify-items: center; gap: 1.25rem;
   padding: 0 1.5rem; text-align: center; pointer-events: none;
@@ -201,20 +214,22 @@ nav button.here { color: #fff; background: var(--plate-2); } /* The open page is
   display: inline-block; font-size: 1.7em; rotate: -4deg; animation: puff .24s var(--out);
 }
 @keyframes puff { from { scale: 1.3; } } /* It starts bigger. */
+.caption::before { /* The picture gets darker towards the bottom, only where the words are. */
+  content: ""; position: absolute; z-index: -1; inset: -7rem 0 -2rem; background: linear-gradient(transparent, rgb(12 16 17 / .5) 45%, rgb(12 16 17 / .85));
+}
 .caption small { /* The fact below the subtitles. */
-  max-width: 44rem; padding: .625rem 1rem .6875rem; border-radius: 10px; background: var(--panel);
-  color: var(--ink); font-size: 1.0625rem; line-height: 1.4; text-wrap: balance;
-  box-shadow: 0 6px 28px rgb(23 27 26 / .16); animation: rise .5s var(--out);
+  max-width: 40rem; color: #fff; font-size: 1.1875rem; font-weight: 480; line-height: 1.4; text-wrap: balance;
+  animation: rise .5s var(--out);
 }
 .remote { /* Play, sound and skip, at the top right. */
   position: fixed; z-index: 3; top: 1.25rem; right: 1.5rem; display: flex; flex-wrap: wrap;
   justify-content: flex-end; gap: .625rem;
 }
 .remote > * { /* Each of these buttons. */
-  min-height: 2.875rem; white-space: nowrap; box-shadow: 0 6px 28px rgb(23 27 26 / .16);
+  min-height: 2.875rem; white-space: nowrap;
 }
 .remote span { /* The time or a short message. */
-  align-self: center; padding: .5rem .75rem; border-radius: 8px; background: var(--panel);
+  align-self: center; color: #fff; -webkit-text-stroke: .2em var(--ink); paint-order: stroke fill;
 }
 .along { /* The yellow line at the top. */
   position: fixed; z-index: 4; top: 0; left: 0; width: 100%; height: 4px; background: var(--act);
@@ -251,7 +266,7 @@ button:hover:enabled, .button:hover { background: var(--raise); border-color: va
 button:active:enabled { scale: .97; } /* It shrinks a little when pressed. */
 button:disabled { opacity: .65; cursor: default; } /* It cannot be used now. */
 .main:is(button, a) { /* The most important button is yellow. */
-  border-color: transparent; background: var(--act); color: var(--ink); font-weight: 680;
+  border-color: transparent; background: var(--act); color: var(--plate); font-weight: 680;
 }
 .main:is(button, a):hover:not(:disabled) { background: #ffd23d; border-color: transparent; } /* The same under the pointer. */
 .big { width: 100%; min-height: 3.25rem; font-size: 1.1875rem; } /* A button as wide as the panel. */
@@ -262,9 +277,9 @@ legend { padding: 0; margin-bottom: .375rem; font-weight: 560; } /* The name of 
   background: var(--raise);
 }
 .choices button { min-height: 2.125rem; padding: .2rem .75rem; border: 0; border-radius: 7px; } /* One choice. */
-.choices button:not([aria-pressed="true"]):hover:enabled { background: #d3d8d4; } /* Under the pointer. */
+.choices button:not([aria-pressed="true"]):hover:enabled { background: var(--line); } /* Under the pointer. */
 .choices button[aria-pressed="true"], .choices button[aria-pressed="true"]:hover:enabled { /* The chosen one. */
-  background: var(--act); color: var(--ink); font-weight: 660;
+  background: var(--act); color: var(--plate); font-weight: 660;
 }
 form { display: grid; gap: 1.375rem; } /* Space between the fields. */
 form .note { margin: -.5rem 0 0; } /* Hints sit closer to their field. */
@@ -283,6 +298,7 @@ input:not([type="radio"], [type="checkbox"], [type="range"]), select { /* Text f
 .choice input { width: 1.125rem; height: 1.125rem; margin: .2rem 0 0; } /* The circle. */
 .choice b { display: block; } /* The name. */
 .choice span { color: var(--soft); line-height: 1.35; } /* The explanation. */
+.choice:has([type="radio"]:not(:checked)) span span { display: none; } /* Only the chosen test explains itself. */
 .choice span b { color: var(--ink); } /* Important words in it. */
 
 /* Pieces shared by several pages. */
@@ -334,7 +350,7 @@ thead th { /* The column names. */
 .static { background: var(--s1); } /* The three routers in the experiments. */
 .rolling { background: var(--s2); } /* Rolling. */
 .thompson { background: var(--s3); } /* Thompson. */
-.meter { height: .5rem; border-radius: 3px; background: #d3d8d4; } /* A bar that shows a score. */
+.meter { height: .5rem; border-radius: 3px; background: var(--line); } /* A bar that shows a score. */
 .meter i { /* The filled part. */
   display: block; height: 100%; border-radius: 3px; background: var(--edge);
   transition: width .8s var(--out);
@@ -390,8 +406,8 @@ form .fold { margin: 0; border-block: 1px solid var(--line); } /* Inside a form 
   grid-column: 1 / -1; padding: .625rem 1.125rem; border-top: 1px solid var(--line);
   font-weight: 660; font-variant-numeric: tabular-nums; transition: background .5s, color .5s;
 }
-.balance.agree .verdict { background: var(--good); color: #fff; } /* Both are equal. */
-.balance.wrong .verdict { background: var(--bad); color: #fff; } /* They differ. */
+.balance.agree .verdict { background: var(--good); color: var(--plate); } /* Both are equal. */
+.balance.wrong .verdict { background: var(--bad); color: var(--plate); } /* They differ. */
 
 /* Live. */
 .lanes li { /* One gateway: name, numbers and a button. 1fr = the rest of the width. */
@@ -534,7 +550,7 @@ input[type="range"]::-moz-range-thumb { /* Its handle in Firefox. */
 .steps .INITIATED::before { background: var(--move); } /* and sent. */
 .steps .at::before { scale: 1.35; } /* The step that the replay shows now. */
 .steps .at :is(button, span) { /* Its text is marked. */
-  background: var(--act); box-shadow: 0 0 0 .3rem var(--act); border-radius: 2px;
+  background: var(--act); color: var(--plate); box-shadow: 0 0 0 .3rem var(--act); border-radius: 2px;
 }
 .attempt + .attempt { /* A line between two tries. */
   margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line);
@@ -612,12 +628,14 @@ dt { font-weight: 660; } /* A word that is explained. */
   .telling { padding: 0; } /* Not in the story. */
   .brand { top: .875rem; left: 1rem; font-size: 1.375rem; } /* A smaller name. */
   .brand img { width: 2rem; } /* A smaller logo. */
+  .shell:not(.telling) { min-height: 100svh; background: var(--plate); } /* One dark page below the town. */
   .dock, .wide .dock { /* The panel becomes the normal page. */
-    position: static; width: auto; translate: none; visibility: visible; overflow: clip visible;
-    padding: 1.5rem 1rem 2rem;
+    position: static; width: auto; max-height: none; scale: none; opacity: 1; visibility: visible; overflow: clip visible;
+    padding: 1.5rem 1rem 2rem; border-radius: 0; background: none; backdrop-filter: none; box-shadow: none;
   }
+  .dock h1 { padding: 0; } /* No button in its corner. */
   .toggle { display: none; } /* Nothing to hide here. */
-  .over, .wide .over { /* Messages stay over the town. */
+  .over { /* Messages stay over the town. */
     position: absolute; inset: 4.25rem 0 auto; height: calc(52svh - 4.25rem); gap: .5rem;
     padding: 0 1rem .75rem;
   }
@@ -628,12 +646,9 @@ dt { font-weight: 660; } /* A word that is explained. */
     font-size: .9375rem;
   }
   .alarm button { min-height: 2rem; padding-inline: .75rem; } /* Its button. */
-  .say { padding: .5rem .875rem .625rem; } /* Tighter boxes. */
-  .say span { font-size: 1.0625rem; } /* Smaller text. */
-  .tour { padding: .875rem 1rem 1rem; } /* The same for the tour. */
-  .tour h2 { font-size: 1.375rem; } /* Its title. */
-  .tour + .say { display: none; } /* Only one of the two boxes fits. */
-  nav, .wide nav { /* The menu sticks to the bottom. env(...) = the space for a phone's home bar. */
+  .say { max-width: none; } /* The whole width. */
+  .say span { font-size: 1.25rem; } /* Smaller words. */
+  nav { /* The menu sticks to the bottom. env(...) = the space for a phone's home bar. */
     inset: auto 0 0; translate: none; justify-content: space-around; gap: 0;
     padding: .25rem .25rem calc(.25rem + env(safe-area-inset-bottom)); border-radius: 0;
   }
@@ -641,21 +656,25 @@ dt { font-weight: 660; } /* A word that is explained. */
     flex: 1; flex-direction: column; justify-content: center; gap: .125rem; min-height: 3.5rem;
     padding: 0; font-size: .8125rem;
   }
-  #more, .wide #more { inset: auto .5rem 4.75rem auto; } /* The menu of "More" opens at the right. */
+  #more { inset: auto .5rem 4.75rem auto; } /* The menu of "More" opens at the right. */
   .talk { top: auto; bottom: 1rem; left: 1rem; right: 1rem; width: auto; translate: 0 1.5rem; } /* The story's text stands at the bottom. */
   .talk.on { translate: none; } /* It is its turn. */
   .talk h1, .talk h2 { font-size: 2.375rem; } /* Smaller words. */
-  .talk > p:not(.acts) { margin-top: .75rem; font-size: 1.0625rem; line-height: 1.4; } /* Smaller sentences. */
+  .talk::before { inset: -9rem -1rem -1rem; background: linear-gradient(transparent, rgb(12 16 17 / .66) 30%, rgb(12 16 17 / .88)); } /* Darker towards the bottom, not the left. */
+  .talk > p:not(.acts) { margin-top: .625rem; max-width: none; font-size: 1.125rem; line-height: 1.4; } /* Smaller sentences. */
   .talk .acts { margin-top: .75rem; } /* Less space. */
   .talk .acts > * { flex: 1 1 auto; } /* Buttons share the row. */
   .caption { bottom: 1rem; gap: .875rem; padding: 0 1rem; } /* Subtitles. */
   .caption p { font-size: 2.5rem; } /* Smaller words. */
-  .caption small { font-size: 1rem; } /* The fact below. */
+  .caption small { font-size: 1.0625rem; } /* The fact below. */
   .remote { top: .875rem; right: 1rem; } /* Closer to the corner. */
-  .remote > .button { display: none; } /* Only Play fits here. */
+  .remote > .main + .button { display: none; } /* Beside Play there is no room. */
   .telling .brand span { display: none; } /* Only the logo stays during the story. */
   .sign { font-size: .75rem; padding: .125rem .4rem; } /* Small signs. */
   .sign.gateway b { font-size: .875rem; } /* The bank's name. */
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { /* The person asked for no glass, or for more contrast. */
+  :root { --glass: #14191a; } /* Solid. */
 }
 @media (prefers-reduced-motion: reduce) { /* The person asked for less motion. */
   *, ::before, ::after { transition: none !important; animation: none !important; } /* Nothing slides or fades. !important beats every other rule. */

@@ -44,7 +44,7 @@ const LINES = story.chapters.flatMap((c, chapter) => c.lines.map((l) => ({ ...l,
 const HUSS = "HUSS!"; // The chant is a sound, so screen readers skip it.
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches; // Did the person ask their computer for less motion?
 
-export function Tale({ hall, begin }: { hall: World | null; begin: () => void }) { // hall = the 3D town, begin = starts the guided tour.
+export function Tale({ hall }: { hall: World | null }) { // hall = the 3D town.
   const audio = useRef<HTMLAudioElement>(null); // The hidden sound player.
   const [now, setNow] = useState({ line: 0, word: 0 }); // What is being said.
   const [playing, setPlaying] = useState(false); // The sound is running.
@@ -169,9 +169,9 @@ export function Tale({ hall, begin }: { hall: World | null; begin: () => void })
         <h2>In this town, nobody pays twice.</h2>
         <p>Do not take our word for it. Break something, then check the money yourself.</p>
         <p className="acts">
-          <a className="button main" href="#break">Break a gateway</a>
+          <a className="button main" href="#tour">Take the guided tour</a>
+          <a className="button" href="#break">Break a gateway</a>
           <a className="button" href="#pay">Make a payment</a>
-          <button onClick={begin}>Take the guided tour</button>
         </p>
         <small>The payment in this story is an example. In the control room, every card follows its own payment.</small>
       </footer>

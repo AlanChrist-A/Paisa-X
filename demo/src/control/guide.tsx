@@ -1,9 +1,8 @@
-// WHAT: the user guide, and the first page a visitor sees.
-// WHY: a recruiter has five minutes and has never seen the project. Each tour button does the real thing.
+// WHAT: the user guide.
+// WHY: a recruiter has five minutes and has never seen the project. The guided tour itself is in tour.tsx.
 // SAFE TO CHANGE: all texts. Keep them true: every claim here can be checked on another screen.
-import { either, IN_BROWSER, type Live, type Options } from "./api"; // either() picks the text for the real system or for the public page.
+import { either, IN_BROWSER } from "./api"; // either() picks the text for the real system or for the public page.
 import { Fold, Head } from "./parts"; // Shared pieces.
-import type { Run } from "./screens"; // The shape of the "do it" function.
 
 const CODE = "https://github.com/AlanChrist-A/Paisa-X/blob/main/"; // Where the code can be read.
 
@@ -48,50 +47,7 @@ const FILES = [ // A question, and the file that answers it.
   ["How is the whole system put together?", "docs/ARCHITECTURE.md"],
 ];
 
-// One tour step: its title, its button, what the button does, what to look for, and why it matters.
-export type Tour = { name: string; button: string; act: () => void | Promise<void>; see: string; why: string }[];
-
-export function makeTour({ live, options, run }: { live: Live; options: Options; run: Run }): Tour { // The six steps. Each button does the real thing.
-  const names = Object.keys(options.gateways); // The five gateways.
-  // reduce walks through the list and keeps the winner.
-  const busiest = names.reduce((a, b) => (live.gateways[b].minute > live.gateways[a].minute ? b : a)); // The best one to break in a demo.
-  const go = (page: string) => { location.hash = page; }; // Opens a page.
-  const fault = (kind: string, gateway: string, seconds: number) => // Switches one failure on, for some seconds.
-    run("faults", "POST", { kind, gateway, seconds, value: options.faults[kind].value }); // The strength comes from the server's own default.
-
-  return [ // The steps, in order.
-    { name: "Send traffic", button: "Start 3 payments per second", act: async () => {
-      await run("traffic", "POST", { per_second: 3 }); // Three simulated customers per second,
-      go("live"); // then watch them.
-    },
-      see: "Each card is one payment. It leaves the shop, is saved in the database, and the router sends it to a gateway. Brown is moving, yellow is waiting for the customer, green is paid, red is failed.", why: either(
-        "The customers are simulated. The API, the database, Kafka and Redis behind the screen are real and running.",
-        "Everything here is simulated in your browser, with the rules of the real system. Its code is linked in the Guide."
-      ) },
-    { name: "Break the busiest gateway", button: `Break ${busiest} for 60 seconds`, act: async () => { // The gateway stops answering.
-      await fault("outage", busiest, 60);
-      go("live");
-    },
-      see: `${busiest} collapses. In about 20 seconds its barrier closes and the cards take the other roads. After 60 seconds it rebuilds itself.`, why: "The router notices failures by itself. Nobody has to switch anything." },
-    { name: "Click Pay twice", button: "Open the double-click test", act: () => go("pay/double"), // The form opens with this test already chosen.
-      see: "Press Pay. Three requests arrive at the database. One becomes a payment and two bounce off.", why: "Impatient customers and bad networks repeat requests. That must not cost them money." },
-    // Two failures together: the money is taken, and no message tells us.
-    { name: "Lose the gateway's reply", button: "Lose all replies and open the form", act: async () => {
-      for (const g of names) for (const k of ["timeout_after_charge", "webhook_lost"]) await fault(k, g, 120); // On every gateway, for two minutes.
-      go("pay/once"); // Then one normal payment.
-    },
-      see: "Press Pay. The card turns pink and hangs over the gateway, because nobody knows if the money moved. The recovery drone flies up, asks, and gets the answer.", why: "This is the dangerous case. Trying another gateway here would charge the customer twice." },
-    { name: "Catch a gateway's mistake", button: "Repair all and open the form", act: async () => { // First put everything back in order.
-      await run("faults", "DELETE");
-      go("pay/once");
-    },
-      see: "Press Pay, then Decline, then “Charge the customer anyway”. The charge is found, and the money flies back to the customer.", why: "Paisa-X cannot stop a gateway's own bug. It can notice the charge and give the money back." },
-    { name: "Check the money", button: "Open the money check", act: () => go("money"), // The proof at the end.
-      see: "Press the button and coins pour onto a scale: our records against the money the gateways really hold. It should come to rest level, at ₹0.00.", why: "This is the proof that the failures above did not leave a wrong charge." },
-  ];
-}
-
-export function GuidePage({ start }: { start: () => void }) { // The Guide screen. start = what the big button does.
+export function GuidePage() { // The Guide screen.
   return (
     <>
       {/* The title and its sentence. */}
@@ -101,7 +57,7 @@ export function GuidePage({ start }: { start: () => void }) { // The Guide scree
       )}
       </Head>
 
-      <button className="main big" onClick={start}>Start the five-minute tour</button>
+      <a className="button main big" href="#tour">Start the guided tour</a>
       <p className="note">Six steps, from the first payment to the money check. Or explore by yourself: drag to look around, scroll to zoom, and click any card or bank building.</p>
 
       <h2>What the colours mean</h2>
@@ -128,14 +84,14 @@ export function GuidePage({ start }: { start: () => void }) { // The Guide scree
         </div>
       </div>
 
-      <h2>Which screen answers which question</h2>
+      <Fold title="Which screen answers which question">
       <ul className="lines">
         {/* One link per screen. */}
         {SCREENS.map(([key, name, question]) => <li key={key}>
           <a href={`#${key}`}>{name}</a>
           <span>{question}</span>
         </li>)}
-      </ul>
+      </ul></Fold>
 
       <Fold title="Words used here">
         <dl className="words">

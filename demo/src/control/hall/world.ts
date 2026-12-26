@@ -111,8 +111,8 @@ export class World {
   private shake = 0; // How hard the ground shakes.
   private slow = 0; // How many pictures come too late, from 0 to 1.
   private sharp = Math.min(devicePixelRatio, 1.25); // How many pixels we draw. At most 1.25 per screen pixel, to stay fast.
-  private side = 0; // Width of the panel that covers the scene, in pixels.
-  private cut = 0; // A waiting timer.
+  private side = 0; // Width of the panel over the scene, in pixels. Below 0: words at the left side.
+  private lift = 0; // 1 = words at the bottom of a phone, so the picture moves up.
   private size = { w: 1, h: 1 }; // The size of the picture.
   private watch: ResizeObserver; // Tells us when the window changes.
 
@@ -337,13 +337,11 @@ export class World {
     this.calm = 3; // Three quiet seconds first.
     this.release(); // The automatic camera takes over.
   }
-  panel(width: number) { // Keeps the action beside the panel, not under it.
-    if (width === this.side) return; // Nothing changed.
-    clearTimeout(this.cut); // Cancel the old plan.
-    this.side = width; // Remember the width.
+  panel(width: number, lift = 0) { // Keeps the action beside the panel or the words, not under them.
+    if (width === this.side && lift === this.lift) return; // Nothing changed.
+    this.side = width; // Remember the width,
+    this.lift = lift; // and the space at the bottom.
     this.resize(); // Move the middle of the picture.
-    this.renderer.setScissorTest(false); // Draw everything while the panel moves.
-    if (width > 0) this.cut = window.setTimeout(() => this.renderer.setScissorTest(true), 700); // Once the panel has arrived, do not draw what it covers.
   }
   // Back to the automatic camera.
   release() {
@@ -504,7 +502,7 @@ export class World {
     const star = this.star ? this.parcels.all.get(this.star) : null, // The payment we follow.
       hero = this.reel ? this.hero.position : star?.seen, // A replay is more important.
       view = VIEW[this.page] ?? VIEW.live; // The camera of this page.
-    const far = clamp(1.45 / ((this.size.w - this.side) / this.size.h), 1, 2.1); // Narrow windows need more distance.
+    const far = clamp(1.45 / ((this.size.w - Math.abs(this.side)) / this.size.h), 1, 2.1); // Narrow windows need more distance.
     if (hero) { // Follow one payment. Behind the gateways, look from the other side.
       const s = ease(clamp((hero.x - 5) / 9)) - ease(clamp((hero.x - 18.5) / 6)); // And at the vault, back to the front of its door.
       this.lookGo.copy(hero); // Look at it
@@ -728,9 +726,8 @@ export class World {
     const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight); // The new size, at least 1.
     this.size = { w, h }; // Remember it.
     this.renderer.setSize(w, h); // Resize the picture.
-    this.renderer.setScissor(0, 0, Math.max(1, w - this.side + 2), h); // The part that is not covered by the panel.
     this.camera.aspect = w / h; // Keep the right proportions.
-    this.aimAt(0, 0); // No extra space for text.
+    this.aimAt(0, this.lift); // Leave space for the words on a phone.
   }
   private aimAt(shift: number, lift: number) { // Moves the centre of the picture away from the text. shift and lift are only used by the story.
     const { w, h } = this.size, phone = w < 960; // Phones show the text below instead of beside.
@@ -740,7 +737,6 @@ export class World {
   }
   dispose() { // Clean-up when the page goes away.
     cancelAnimationFrame(this.frame); // Stop drawing.
-    clearTimeout(this.cut); // Cancel the timer.
     this.watch.disconnect(); // Stop measuring.
     this.orbit.dispose(); // Stop listening.
     this.renderer.dispose(); // Free the graphics memory.
